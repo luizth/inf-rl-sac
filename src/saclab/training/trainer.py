@@ -28,10 +28,11 @@ class Trainer:
     def __init__(self, ctx: TrainingContext, eval_env: ScenarioEnv):
         self.ctx = ctx
         self.eval_env = eval_env
+        self._start = time.perf_counter()
 
     def train(self) -> TrainingSummary:
         ctx, tcfg = self.ctx, self.ctx.cfg.train
-        start = time.perf_counter()
+        start = self._start = time.perf_counter()
         ctx.logger.log_config(ctx.cfg.to_dict())
         ctx.emit("on_train_start")
         self._evaluate()
@@ -115,6 +116,7 @@ class Trainer:
             return_std=result.return_std,
             success_rate=result.success_rate,
             phase=ctx.phase,
+            wall_time_s=round(time.perf_counter() - self._start, 1),
         )
         return result
 
