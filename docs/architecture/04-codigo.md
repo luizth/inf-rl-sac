@@ -6,14 +6,14 @@ Este nível fixa nomes, assinaturas e responsabilidades. A implementação deve 
 
 ```text
 src/saclab/
-├── config.py                 # NetworkConfig, SACConfig, TrainConfig, MethodConfig, RunConfig
-├── core/                     # SAC puro: não importa nada de fora de core/
+├── config.py                 # Component, NetworkConfig, SACConfig, TrainConfig, MethodConfig, RunConfig
+├── core/                     # SAC puro: só importa config.py
+│   ├── batch.py              # Batch (contrato de entrada do agente)
 │   ├── networks.py           # mlp(), SquashedGaussianActor, QNetwork, TwinCritic
 │   ├── losses.py             # td_target(), critic_loss(), actor_loss(), temperature_loss()
 │   ├── temperature.py        # Temperature
 │   └── agent.py              # SACAgent, UpdateInfo
 ├── data/
-│   ├── batch.py              # Batch
 │   ├── replay_buffer.py      # ReplayBuffer
 │   ├── samplers.py           # Sampler, UniformSampler, SymmetricSampler
 │   ├── behavior.py           # BehaviorPolicy e heurísticas sub-ótimas
@@ -22,12 +22,12 @@ src/saclab/
 │   ├── scenarios.py          # Scenario, Curriculum, ScenarioEnv
 │   └── registry.py           # EnvSpec, ENV_SPECS, get_spec()
 ├── method/
-│   ├── components.py         # Component, FULL_METHOD, PAPER_VARIANTS, resolve_variant()
+│   ├── components.py         # FULL_METHOD, PAPER_VARIANTS, resolve_variant()
 │   ├── hooks.py              # TrainingHook (interface)
 │   ├── offline_data.py       # OfflineDataHook          (C4)
 │   ├── resets.py             # HardResetHook            (C2 + C3)
 │   ├── curriculum.py         # CurriculumHook           (C6)
-│   ├── fine_tuning.py        # finetune()               (C7)
+│   ├── fine_tuning.py        # ReplayAcrossExperimentsHook, finetune()  (C7)
 │   └── presets.py            # make_run_config(), build_hooks()
 ├── training/
 │   ├── context.py            # TrainingContext, Counters
@@ -287,7 +287,9 @@ Contratos do núcleo:
 - `update()` não amostra dados. Recebe um `Batch` pronto. Por isso o mesmo agente serve para SAC vanilla, amostragem simétrica e passos offline.
 - `reinitialize()` usa o gerador global do torch. A semente da execução determina também os pesos pós-reset.
 
-### `data/`
+### `core/batch.py` e `data/`
+
+`Batch` fica em `core/` porque é o contrato de entrada de `SACAgent.update()`; assim `core` não depende de `data`.
 
 ```python
 @dataclass(frozen=True)
@@ -318,7 +320,7 @@ class SymmetricSampler:   # C4 e C7
     # sample() = online.sample(n_on).concat(offline.sample(n_off))
 
 class BehaviorPolicy(Protocol):
-    def __call__(self, obs: np.ndarray, env: gym.Env) -> np.ndarray     # ação em [-1, 1]
+    def __call__(self, obs: np.ndarray) -> np.ndarray                   # ação em [-1, 1]
 
 def collect_dataset(spec: EnvSpec, policy: BehaviorPolicy, scenarios: list[Scenario],
                     n_episodes: int, seed: int) -> tuple[ReplayBuffer, dict]
@@ -352,9 +354,13 @@ class EnvSpec:
     base_kwargs: dict
     max_episode_steps: int
     success_threshold: float                        # retorno do episódio que conta como sucesso
-    behavior_policy: Callable[[], BehaviorPolicy]   # π_o
+    base_kwargs: dict
+    behavior_policy: Callable[[int], BehaviorPolicy] | None   # π_o(seed)
     curriculum: Curriculum | None
     defaults: dict                                  # orçamento, warmup, reset_interval, offline_steps...
+    scenarios: tuple[Scenario, ...]                 # propriedade: fase final (distribuição de avaliação)
+    def phase_scenarios(self, phase: int | None) -> tuple[Scenario, ...]
+    def make_single(self, scenario: Scenario) -> gym.Env                # gym.make + RescaleAction(-1, 1)
     def make(self, scenarios: Sequence[Scenario] | None = None, seed: int = 0) -> ScenarioEnv
 
 ENV_SPECS: dict[str, EnvSpec]
@@ -425,7 +431,7 @@ class Trainer:
     def __init__(self, ctx: TrainingContext, eval_env: ScenarioEnv): ...
     def train(self) -> TrainingSummary
 
-def evaluate(agent, env, episodes: int, success_threshold: float, seed: int) -> EvalResult
+def evaluate(agent, env, episodes: int, success_threshold: float) -> EvalResult
 
 class RunLogger:
     def __init__(self, out_dir: Path | None): ...           # None → só memória (notebook)
