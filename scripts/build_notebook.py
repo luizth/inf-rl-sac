@@ -4,6 +4,10 @@ Manter o notebook como código Python facilita revisão em diff; rode
 `uv run python scripts/build_notebook.py` e depois execute o notebook.
 """
 
+from pathlib import Path
+
+import nbformat as nbf
+
 cells: list[tuple[str, str]] = []
 
 
@@ -464,3 +468,19 @@ if ft.exists():
 else:
     print("rode scripts/finetune_experiment.py")
 """)
+
+
+def build(path: Path) -> None:
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        nbf.v4.new_markdown_cell(src) if kind == "md" else nbf.v4.new_code_cell(src)
+        for kind, src in cells
+    ]
+    nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    nbf.write(nb, path)
+    print(f"{path}: {len(cells)} células")
+
+
+if __name__ == "__main__":
+    build(Path(__file__).resolve().parents[1] / "notebooks" / "01_sac_passo_a_passo.ipynb")
