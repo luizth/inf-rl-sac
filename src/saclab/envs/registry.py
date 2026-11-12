@@ -26,6 +26,8 @@ class EnvSpec:
     success_threshold: float
     base_kwargs: dict[str, Any] = field(default_factory=dict)
     behavior_policy: Callable[[int], BehaviorPolicy] | None = None
+    # Id Minari de um dataset pronto; tem precedência sobre `behavior_policy` como fonte de D_πo.
+    offline_dataset: str | None = None
     curriculum: Curriculum | None = None
     defaults: dict[str, Any] = field(default_factory=dict)
 
@@ -124,18 +126,22 @@ ENV_SPECS: dict[str, EnvSpec] = {
             max_steps_per_phase=33_000,
         ),
     ),
+    # Apêndice G (Tab. 4): 100k amostras, D_πo = Minari "medium", sem currículo.
+    # Hiperparâmetros do método vêm da Tab. 3; os específicos do futebol (repetição de ação,
+    # 300 passos por episódio, currículo) não se aplicam ao MuJoCo (ADR-19).
     "hopper": EnvSpec(
         key="hopper",
         gym_id="Hopper-v5",
         success_threshold=1_000.0,
+        offline_dataset="mujoco/hopper/medium-v0",
         defaults=dict(
             total_steps=100_000,
-            warmup_steps=5_000,
+            warmup_steps=25_000,
             eval_every=5_000,
             eval_episodes=10,
-            reset_interval=25_000,
+            reset_interval=100_000,
             offline_steps=6_400,
-            offline_episodes=100,
+            offline_episodes=0,
         ),
     ),
     "halfcheetah": EnvSpec(

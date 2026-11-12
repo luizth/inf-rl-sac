@@ -17,6 +17,9 @@ baselines = [
     "torchrl>=0.6",
     "tensordict>=0.6",
 ]
+mujoco = [
+    "minari[hdf5,hf]>=0.5",
+]
 
 [project.scripts]
 saclab = "saclab.cli:main"

@@ -62,6 +62,8 @@ def collect_dataset(
 def dataset_path(
     spec: EnvSpec, phase: int | None, n_episodes: int, root: Path = DATASET_ROOT
 ) -> Path:
+    if spec.offline_dataset is not None:
+        return Path(root) / spec.key / f"minari_{spec.offline_dataset.replace('/', '_')}.npz"
     tag = "all" if phase is None else f"phase{phase}"
     return Path(root) / spec.key / f"{tag}_{n_episodes}ep.npz"
 
@@ -81,11 +83,16 @@ def load_or_collect(
     path = dataset_path(spec, phase, n_episodes, root)
     if path.exists():
         return ReplayBuffer.load(path, seed=seed)
-    if spec.behavior_policy is None:
-        raise ValueError(f"'{spec.key}' não tem política comportamental definida")
-    buffer, stats = collect_dataset(
-        spec, spec.behavior_policy(seed), spec.phase_scenarios(phase), n_episodes, seed
-    )
+    if spec.offline_dataset is not None:
+        from saclab.data.minari_dataset import load_minari
+
+        buffer, stats = load_minari(spec.offline_dataset, spec.success_threshold, seed)
+    elif spec.behavior_policy is not None:
+        buffer, stats = collect_dataset(
+            spec, spec.behavior_policy(seed), spec.phase_scenarios(phase), n_episodes, seed
+        )
+    else:
+        raise ValueError(f"'{spec.key}' não tem política comportamental nem dataset offline")
     buffer.save(path)
     path.with_suffix(".json").write_text(json.dumps(stats, indent=2))
     return buffer

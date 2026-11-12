@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+from saclab.method.presets import PROFILES
+
 
 def _parse_overrides(items: list[str]) -> dict:
     out = {}
@@ -128,7 +130,7 @@ def main(argv: list[str] | None = None) -> None:
     def common(p, seeds: bool = True):
         p.add_argument("--env", required=True)
         p.add_argument("--root", default="runs")
-        p.add_argument("--profile", default="method", choices=["method", "paper", "validation"])
+        p.add_argument("--profile", default="method", choices=list(PROFILES))
         p.add_argument("--set", nargs="*", default=[], help="overrides: train.total_steps=5000")
         if seeds:
             p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
