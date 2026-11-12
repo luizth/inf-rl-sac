@@ -37,7 +37,9 @@ class OfflineDataHook(TrainingHook):
         # próprios dados, para poder superar a política comportamental.
         if self.drop_after_first_reset and self.dataset is not None:
             self.dataset = None
-            ctx.sampler = UniformSampler(ctx.online_buffer, ctx.cfg.train.batch_size, ctx.agent.device)
+            ctx.sampler = UniformSampler(
+                ctx.online_buffer, ctx.cfg.train.batch_size, ctx.agent.device
+            )
             ctx.log_event("offline_dropped", f"phase={ctx.phase}")
 
     def _activate(self, ctx: TrainingContext) -> None:

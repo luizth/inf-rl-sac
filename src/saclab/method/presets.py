@@ -22,11 +22,14 @@ from saclab.method.hooks import TrainingHook
 from saclab.method.offline_data import OfflineDataHook
 from saclab.method.resets import HardResetHook
 
-Profile = Literal["method", "validation"]
+Profile = Literal["method", "paper", "validation"]
 
 PROFILES: dict[str, dict[str, Any]] = {
-    # Rede do paper (MLP de 5 camadas: 4 ocultas de 256 + saída) e lr 5e-4; batch reduzido (ADR-09).
-    "method": dict(hidden_sizes=(256, 256, 256, 256), lr=5e-4, batch_size=256),
+    # Hiperparâmetros do paper (lr 5e-4, batch online + offline) com a rede padrão do SAC:
+    # a rede de 5 camadas custa ~6x mais por update em CPU (ADR-17).
+    "method": dict(hidden_sizes=(256, 256), lr=5e-4, batch_size=256),
+    # Rede do paper: MLP de 5 camadas (4 ocultas de 256 + saída), ADR-08.
+    "paper": dict(hidden_sizes=(256, 256, 256, 256), lr=5e-4, batch_size=256),
     # SAC "de livro" (Haarnoja et al. 2018), usado para validar contra SB3/TorchRL (E0).
     "validation": dict(hidden_sizes=(256, 256), lr=3e-4, batch_size=256),
 }

@@ -67,7 +67,9 @@ def run_experiment(
         for i, fut in enumerate(as_completed(futures), 1):
             run, err, secs = fut.result()
             status = "ok" if err is None else "FALHOU"
-            print(f"[{spec.name}] {i}/{len(pending)} {run.variant} seed={run.seed} {status} ({secs:.0f}s)")
+            print(
+                f"[{spec.name}] {i}/{len(pending)} {run.variant} seed={run.seed} {status} ({secs:.0f}s)"
+            )
             if err is not None:
                 failures.append((run, err))
                 print(err)

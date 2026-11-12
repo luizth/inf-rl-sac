@@ -47,7 +47,9 @@ class ScenarioEnv(gym.Env):
 
     metadata = {"render_modes": []}
 
-    def __init__(self, make_fn: Callable[[Scenario], gym.Env], scenarios: Sequence[Scenario], seed: int = 0):
+    def __init__(
+        self, make_fn: Callable[[Scenario], gym.Env], scenarios: Sequence[Scenario], seed: int = 0
+    ):
         self._make_fn = make_fn
         self._envs: dict[str, gym.Env] = {}
         self._seed = seed

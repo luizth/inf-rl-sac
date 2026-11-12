@@ -4,6 +4,7 @@ import time
 from dataclasses import asdict, dataclass
 
 import numpy as np
+import torch
 
 from saclab.envs.scenarios import ScenarioEnv
 from saclab.training.context import EpisodeInfo, TrainingContext, Transition
@@ -78,6 +79,10 @@ class Trainer:
             episodes=ctx.counters.episodes,
             wall_time_s=time.perf_counter() - start,
         )
+        if tcfg.save_artifacts and ctx.logger.out_dir is not None:
+            # Agente e buffer finais: ponto de partida do fine-tuning (C7).
+            torch.save(ctx.agent.state_dict(), ctx.logger.out_dir / "agent.pt")
+            ctx.online_buffer.save(ctx.logger.out_dir / "buffer.npz")
         ctx.logger.mark_done(asdict(summary))
         ctx.logger.close()
         ctx.env.close()

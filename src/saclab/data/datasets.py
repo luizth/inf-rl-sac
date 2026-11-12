@@ -59,7 +59,9 @@ def collect_dataset(
     return buffer, stats
 
 
-def dataset_path(spec: EnvSpec, phase: int | None, n_episodes: int, root: Path = DATASET_ROOT) -> Path:
+def dataset_path(
+    spec: EnvSpec, phase: int | None, n_episodes: int, root: Path = DATASET_ROOT
+) -> Path:
     tag = "all" if phase is None else f"phase{phase}"
     return Path(root) / spec.key / f"{tag}_{n_episodes}ep.npz"
 
@@ -89,6 +91,8 @@ def load_or_collect(
     return buffer
 
 
-def dataset_stats(spec: EnvSpec, phase: int | None, n_episodes: int, root: Path = DATASET_ROOT) -> dict:
+def dataset_stats(
+    spec: EnvSpec, phase: int | None, n_episodes: int, root: Path = DATASET_ROOT
+) -> dict:
     meta = dataset_path(spec, phase, n_episodes, root).with_suffix(".json")
     return json.loads(meta.read_text()) if meta.exists() else {}

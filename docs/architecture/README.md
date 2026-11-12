@@ -27,6 +27,6 @@ As decisões abaixo mudam resultados e merecem revisão antes da implementação
 
 1. ADR-05: o burst offline do primeiro reset usa só o buffer online.
 2. ADR-07: escala dos resets para orçamentos de 20k–100k passos (3 resets por execução).
-3. ADR-09: batch 256 + 256 em vez de 512 + 512.
+3. ADR-09 e ADR-17: batch 256 + 256 em vez de 512 + 512, e rede 2×256 nos experimentos (custo medido em CPU).
 4. ADR-12: limiar de currículo 0,7 com avanço forçado.
 5. Escolha do LunarLander como análogo do ambiente do jogo ([05-experimentos.md](05-experimentos.md)).

@@ -40,12 +40,14 @@ A fase avança quando a taxa de sucesso nos últimos 20 episódios atinge 0,7, o
 
 ### Políticas comportamentais $\pi_o$ (análogo da IA built-in)
 
-| Ambiente | $\pi_o$ | Como fica sub-ótima |
-|---|---|---|
-| Pendulum | Swing-up por energia + PD no topo | Ganhos reduzidos e ruído gaussiano |
-| MountainCar | Bombeamento de energia (empurra no sentido da velocidade) | Ruído e ação com magnitude reduzida |
-| LunarLander | `heuristic()` oficial do Gymnasium | Ruído gaussiano. Não compensa o vento, então piora nos cenários difíceis. |
-| MuJoCo | SAC parcialmente treinado, parado em ~1/3 do desempenho (protocolo D4RL *medium*) | Por construção |
+| Ambiente | $\pi_o$ | Como fica sub-ótima | Retorno de $\pi_o$ (sucesso) |
+|---|---|---|---|
+| Pendulum | Swing-up por energia + PD no topo | Ganho de energia 0,2 e ruído gaussiano σ = 0,8 | −461 (10%) |
+| MountainCar | Bombeamento de energia (empurra no sentido da velocidade) | Magnitude 0,4, ruído 0,3 e ação aleatória com p = 0,6. Chega à bandeira, mas gasta energia | 84 (16%) |
+| LunarLander | `heuristic()` oficial do Gymnasium | Ruído 0,3 e ação aleatória com p = 0,2. Não compensa o vento | fase 1: 128 (32%) · fase 2: 118 (25%) · fase 3: 75 (16%) |
+| MuJoCo | SAC parcialmente treinado, parado em ~1/3 do desempenho (protocolo D4RL *medium*) | Por construção | — |
+
+A calibração mira o nível *medium*: bem melhor que aleatório, claramente abaixo do ótimo. A heurística do LunarLander sem degradação atinge ~270 em todas as fases, perto do teto do SAC, e não deixaria espaço para o agente superá-la, que é o objetivo do paper ao descartar $\mathcal D_{\pi_o}$.
 
 ## 5.3 Experimentos
 
@@ -62,7 +64,7 @@ A fase avança quando a taxa de sucesso nos últimos 20 episódios atinge 0,7, o
 
 | Parâmetro | E0 (validação) | E1–E5 (método) | Paper |
 |---|---|---|---|
-| Rede ator / crítico | 2×256, sem LN | 4 ocultas × 256 (= MLP de 5 camadas) | 5 camadas × 256 |
+| Rede ator / crítico | 2×256, sem LN | 2×256 (perfil `method`, ADR-17); 4×256 no perfil `paper` | 5 camadas × 256 |
 | LayerNorm | não | conforme a variante (C5) | sim |
 | Batch online / offline | 256 / — | 256 / 256 | 512 / 512 |
 | lr (ator, crítico, α) | 3e-4 | 5e-4 | 5e-4 |
@@ -71,7 +73,7 @@ A fase avança quando a taxa de sucesso nos últimos 20 episódios atinge 0,7, o
 | $\alpha$ | auto, $\bar{\mathcal H} = -\dim\mathcal A$ | auto | não informado |
 | Replay ratio | 1 | 1 | 1 |
 
-O SAC vanilla de E1–E5 usa a mesma profundidade e largura do método, sem LayerNorm. Assim a diferença entre variantes vem só dos componentes. O SAC "de livro" (2×256) aparece apenas em E0.
+O SAC vanilla de E1–E5 usa a mesma rede e os mesmos hiperparâmetros do método, sem LayerNorm. Assim a diferença entre variantes vem só dos componentes. O SAC "de livro" (2×256) aparece apenas em E0.
 
 ## 5.5 Métricas
 

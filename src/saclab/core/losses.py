@@ -25,7 +25,9 @@ def td_target(
     return batch.reward + gamma * (1.0 - batch.terminated) * soft_next_value
 
 
-def critic_loss(critic: TwinCritic, batch: Batch, target: Tensor) -> tuple[Tensor, dict[str, float]]:
+def critic_loss(
+    critic: TwinCritic, batch: Batch, target: Tensor
+) -> tuple[Tensor, dict[str, float]]:
     """L_Q = E[(Q_1(s,a) - y)²] + E[(Q_2(s,a) - y)²]."""
     q1, q2 = critic(batch.obs, batch.action)
     loss = F.mse_loss(q1, target) + F.mse_loss(q2, target)

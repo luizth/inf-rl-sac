@@ -46,6 +46,7 @@ class TrainConfig:
     log_updates_every: int = 500
     seed: int = 0
     device: str = "cpu"
+    save_artifacts: bool = False
 
 
 @dataclass

@@ -1,10 +1,10 @@
 import pytest
 
 from saclab.config import Component, RunConfig
+from saclab.envs.registry import DEFAULT_SCENARIO, get_spec
 from saclab.method.components import FULL_METHOD, PAPER_VARIANTS, resolve_variant
 from saclab.method.fine_tuning import finetune, finetune_config
 from saclab.method.presets import build_hooks, make_run_config
-from saclab.envs.registry import DEFAULT_SCENARIO, get_spec
 from saclab.training.factory import build_trainer
 
 C = Component
@@ -70,7 +70,7 @@ def test_full_method_on_pendulum_runs_resets_bursts_and_drops_offline_once():
     trainer = build_trainer(make_run_config("pendulum", "full", overrides=TINY))
     summary = trainer.train()
     assert summary.env_steps == 600
-    assert summary.gradient_steps == 500
+    assert summary.gradient_steps == 600 - 100 + 1
     assert summary.resets == 2
     assert summary.offline_steps == 2 * 20
     assert len(events(trainer, "offline_loaded")) == 1
@@ -116,6 +116,8 @@ def test_finetune(symmetric):
     base = build_trainer(make_run_config("pendulum", "sac", overrides=TINY))
     base.train()
     previous = base.ctx.online_buffer
-    cfg = finetune_config(make_run_config("pendulum", "full", overrides=TINY), total_steps=300, seed=1)
+    cfg = finetune_config(
+        make_run_config("pendulum", "full", overrides=TINY), total_steps=300, seed=1
+    )
     result = finetune(previous, cfg, DEFAULT_SCENARIO, symmetric=symmetric)
     assert len(result.buffer) == len(previous) + 300

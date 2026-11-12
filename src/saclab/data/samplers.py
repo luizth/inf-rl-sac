@@ -51,7 +51,9 @@ class SymmetricSampler:
 
     def sample(self) -> Batch:
         if len(self.online) == 0:
-            return self.offline.sample(self.online_batch_size + self.offline_batch_size, self.device)
+            return self.offline.sample(
+                self.online_batch_size + self.offline_batch_size, self.device
+            )
         on = self.online.sample(self.online_batch_size, self.device)
         off = self.offline.sample(self.offline_batch_size, self.device)
         return on.concat(off)

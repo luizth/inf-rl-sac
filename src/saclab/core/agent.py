@@ -90,7 +90,9 @@ class SACAgent:
     @torch.no_grad()
     def soft_update_targets(self) -> None:
         """φ̄ ← τ φ + (1 - τ) φ̄."""
-        for p, p_targ in zip(self.critic.parameters(), self.critic_target.parameters(), strict=True):
+        for p, p_targ in zip(
+            self.critic.parameters(), self.critic_target.parameters(), strict=True
+        ):
             p_targ.lerp_(p, self.cfg.tau)
 
     def reinitialize(self, reset_temperature: bool = False) -> None:

@@ -26,8 +26,13 @@ uv run saclab ablation --env mountaincar --name e2_mountaincar --seeds $SEEDS --
   --variants sac sac+offline_data+layer_norm full
 
 # E1: ablação do paper (Fig. 3) no ambiente principal.
-uv run saclab ablation --env lunarlander --name e1_lunarlander --variants paper --seeds $SEEDS --workers "$WORKERS"
+# Salva agente e buffer finais: o E4 parte da execução principal do método completo.
+uv run saclab ablation --env lunarlander --name e1_lunarlander --variants paper --seeds $SEEDS --workers "$WORKERS" \
+  --set train.save_artifacts=true
 
-for exp in runs/e0_pendulum runs/e3_pendulum_additive runs/e2_mountaincar runs/e1_lunarlander; do
+# E4: fine-tuning (RaE) no cenário storm, fora do currículo: simétrico vs buffer compartilhado.
+uv run saclab finetune runs/e1_lunarlander/full/seed_0 --scenario storm --seeds $SEEDS --steps 30000 --workers "$WORKERS"
+
+for exp in runs/e0_pendulum runs/e3_pendulum_additive runs/e2_mountaincar runs/e1_lunarlander runs/e4_finetune; do
   uv run saclab plot "$exp"
 done

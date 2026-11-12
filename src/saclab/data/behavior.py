@@ -17,11 +17,14 @@ class BehaviorPolicy(Protocol):
 
 
 class _NoisyPolicy:
-    def __init__(self, noise: float, seed: int):
+    def __init__(self, noise: float, seed: int, random_prob: float = 0.0):
         self.noise = noise
+        self.random_prob = random_prob
         self.rng = np.random.default_rng(seed)
 
     def _finish(self, action: np.ndarray) -> np.ndarray:
+        if self.rng.random() < self.random_prob:
+            return self.rng.uniform(-1, 1, action.shape).astype(np.float32)
         action = action + self.noise * self.rng.standard_normal(action.shape)
         return np.clip(action, -1.0, 1.0).astype(np.float32)
 
@@ -38,8 +41,10 @@ class RandomPolicy(_NoisyPolicy):
 class PendulumEnergySwingUp(_NoisyPolicy):
     """Injeta energia até a energia do topo e estabiliza com PD perto da vertical."""
 
-    def __init__(self, noise: float = 0.3, energy_gain: float = 0.6, seed: int = 0):
-        super().__init__(noise, seed)
+    def __init__(
+        self, noise: float = 0.8, energy_gain: float = 0.2, seed: int = 0, random_prob: float = 0.0
+    ):
+        super().__init__(noise, seed, random_prob)
         self.energy_gain = energy_gain
 
     def __call__(self, obs: np.ndarray) -> np.ndarray:
@@ -56,8 +61,10 @@ class PendulumEnergySwingUp(_NoisyPolicy):
 class MountainCarEnergyPump(_NoisyPolicy):
     """Empurra no sentido da velocidade para acumular energia até alcançar a bandeira."""
 
-    def __init__(self, noise: float = 0.3, magnitude: float = 0.8, seed: int = 0):
-        super().__init__(noise, seed)
+    def __init__(
+        self, noise: float = 0.3, magnitude: float = 0.8, seed: int = 0, random_prob: float = 0.0
+    ):
+        super().__init__(noise, seed, random_prob)
         self.magnitude = magnitude
 
     def __call__(self, obs: np.ndarray) -> np.ndarray:
@@ -75,8 +82,8 @@ class LunarLanderHeuristic(_NoisyPolicy):
 
     _CONTINUOUS = SimpleNamespace(unwrapped=SimpleNamespace(continuous=True))
 
-    def __init__(self, noise: float = 0.2, seed: int = 0):
-        super().__init__(noise, seed)
+    def __init__(self, noise: float = 0.2, seed: int = 0, random_prob: float = 0.0):
+        super().__init__(noise, seed, random_prob)
         from gymnasium.envs.box2d.lunar_lander import heuristic
 
         self._heuristic = heuristic

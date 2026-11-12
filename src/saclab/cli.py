@@ -1,4 +1,4 @@
-"""saclab train | collect | ablation | baseline | plot"""
+"""saclab train | collect | ablation | baseline | finetune | plot"""
 
 from __future__ import annotations
 
@@ -22,7 +22,9 @@ def cmd_train(args: argparse.Namespace) -> None:
     from saclab.method.presets import make_run_config
     from saclab.training.factory import build_trainer
 
-    cfg = make_run_config(args.env, args.variant, args.seed, args.profile, _parse_overrides(args.set))
+    cfg = make_run_config(
+        args.env, args.variant, args.seed, args.profile, _parse_overrides(args.set)
+    )
     out = Path(args.root) / args.name / args.variant / f"seed_{args.seed}"
     summary = build_trainer(cfg, out_dir=out, verbose=True).train()
     print(json.dumps(summary.__dict__, indent=2, default=str))
@@ -80,16 +82,31 @@ def cmd_plot(args: argparse.Namespace) -> None:
 
     exp = Path(args.experiment)
     groups = load_experiment(exp)
-    meta = json.loads((exp / "experiment.json").read_text()) if (exp / "experiment.json").exists() else {}
+    meta = (
+        json.loads((exp / "experiment.json").read_text())
+        if (exp / "experiment.json").exists()
+        else {}
+    )
     threshold = get_spec(meta["env_key"]).success_threshold if "env_key" in meta else 0.0
     out = Path(args.out or exp / "figures")
-    print(save(plot_learning_curves(groups, title=exp.name, threshold=threshold), out / "curves.png"))
+    print(
+        save(plot_learning_curves(groups, title=exp.name, threshold=threshold), out / "curves.png")
+    )
     print(save(plot_final_iqm(groups), out / "final_iqm.png"))
     if "full" in groups and len(groups) > 2:
         print(save(plot_ablation_panels(groups), out / "ablation_panels.png"))
     table = summary_table(groups, threshold)
     (out / "summary.md").write_text(table + "\n")
     print(table)
+
+
+def cmd_finetune(args: argparse.Namespace) -> None:
+    from saclab.experiments.finetune import run_finetune_experiment
+
+    results = run_finetune_experiment(
+        args.base_run, args.scenario, tuple(args.seeds), args.steps, args.out, args.workers
+    )
+    print(json.dumps(results, indent=2))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -99,8 +116,8 @@ def main(argv: list[str] | None = None) -> None:
     def common(p, seeds: bool = True):
         p.add_argument("--env", required=True)
         p.add_argument("--root", default="runs")
-        p.add_argument("--profile", default="method", choices=["method", "validation"])
-        p.add_argument("--set", nargs="*", default=[], help='overrides: train.total_steps=5000')
+        p.add_argument("--profile", default="method", choices=["method", "paper", "validation"])
+        p.add_argument("--set", nargs="*", default=[], help="overrides: train.total_steps=5000")
         if seeds:
             p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
 
@@ -129,6 +146,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--steps", type=int)
     p.add_argument("--name", required=True)
     p.set_defaults(fn=cmd_baseline)
+
+    p = sub.add_parser("finetune", help="E4: fine-tuning RaE a partir de uma execução salva")
+    p.add_argument("base_run", help="pasta de execução com agent.pt e buffer.npz")
+    p.add_argument("--scenario", default="storm")
+    p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
+    p.add_argument("--steps", type=int, default=30_000)
+    p.add_argument("--out", default="runs/e4_finetune")
+    p.add_argument("--workers", type=int, default=4)
+    p.set_defaults(fn=cmd_finetune)
 
     p = sub.add_parser("plot", help="figuras e tabela de um experimento")
     p.add_argument("experiment")

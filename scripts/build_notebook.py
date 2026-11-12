@@ -4,10 +4,6 @@ Manter o notebook como código Python facilita revisão em diff; rode
 `uv run python scripts/build_notebook.py` e depois execute o notebook.
 """
 
-from pathlib import Path
-
-import nbformat as nbf
-
 cells: list[tuple[str, str]] = []
 
 
@@ -348,4 +344,123 @@ summary = trainer.train()
 for e in trainer.ctx.logger.rows["events"]:
     print(f"step {e['env_step']:>5}  grad {e['gradient_step']:>5}  {e['event']:15s} {e['detail']}")
 summary
+""")
+
+md(r"""
+## 4. Ablação
+
+Os experimentos completos rodam fora do notebook, em processos paralelos (`scripts/reproduce.sh`), porque somam horas de CPU. O notebook carrega os resultados de `runs/` e faz a análise.
+
+```bash
+uv run saclab ablation --env lunarlander --name e1_lunarlander --variants paper --seeds 0 1 2 --workers 4
+```
+
+**Métricas**
+
+- **Curva de aprendizado**: média ± desvio entre sementes.
+- **Final**: IQM das sementes, sobre a média dos últimos 10% do treino.
+- **AUC**: retorno médio ao longo do treino, uma medida de eficiência amostral.
+- **Speedup**: $1 - t_{\text{variante}}/t_{\text{SAC}}$, em que $t$ é o passo em que a curva atinge o desempenho final do SAC. É a métrica do "50% mais rápido" do paper.
+""")
+
+code(r"""
+from saclab.analysis import (load_experiment, plot_ablation_panels, plot_diagnostics,
+                             plot_final_iqm, plot_learning_curves, summary_table)
+from saclab.data.datasets import dataset_stats
+
+
+def analyze(name, env_key, panels=True):
+    path = RUNS / name
+    if not path.exists():
+        print(f"{path} não existe: rode o experimento primeiro (scripts/reproduce.sh)")
+        return None
+    groups = load_experiment(path)
+    spec = get_spec(env_key)
+    phase = spec.curriculum.n_phases - 1 if spec.curriculum else None
+    pi_o = dataset_stats(spec, phase, spec.defaults["offline_episodes"]).get("return_mean")
+    fig, axes = plt.subplots(1, 2, figsize=(14, 4.5), gridspec_kw={"width_ratios": [1.6, 1]})
+    plot_learning_curves(groups, ax=axes[0], title=name, reference=pi_o, threshold=spec.success_threshold)
+    plot_final_iqm(groups, ax=axes[1])
+    fig.tight_layout(); plt.show()
+    if panels and "full" in groups and len(groups) > 3:
+        plot_ablation_panels(groups, reference=pi_o); plt.show()
+    display(Markdown(summary_table(groups, spec.success_threshold)))
+    return groups
+""")
+
+md(r"""
+### 4.1 E1: ablação do paper no LunarLander (Fig. 3)
+
+Variantes (i)–(vi) do paper, mais `no_layernorm`. A linha tracejada é $\pi_o$ na distribuição de avaliação (fase final). As linhas verticais marcam resets (pontilhadas) e trocas de fase (tracejadas) da variante destacada.
+""")
+
+code(r"""
+e1 = analyze("e1_lunarlander", "lunarlander")
+""")
+
+md(r"""
+### 4.2 Diagnóstico de uma execução
+
+Perdas, $Q$ médio, $\alpha$ e entropia ao longo do treino. Os resets aparecem como descontinuidades: o $Q$ médio volta a zero e é reconstruído durante o burst offline.
+""")
+
+code(r"""
+run = RUNS / "e1_lunarlander" / "full" / "seed_0"
+if run.exists():
+    plot_diagnostics(run); plt.show()
+""")
+
+md(r"""
+### 4.3 E2: dados offline em exploração difícil (MountainCar)
+
+Recompensa esparsa: o SAC precisa encontrar a bandeira por acaso. Os dados de $\pi_o$ contêm trajetórias que chegam lá.
+""")
+
+code(r"""
+e2 = analyze("e2_mountaincar", "mountaincar", panels=False)
+""")
+
+md(r"""
+### 4.4 E3: ablação aditiva (Pendulum)
+
+Cada componente adicionado sozinho ao SAC, para separar o efeito individual do efeito combinado.
+""")
+
+code(r"""
+e3 = analyze("e3_pendulum_additive", "pendulum", panels=False)
+""")
+
+md(r"""
+## 5. E0: SAC nativo vs Stable-Baselines3 vs TorchRL
+
+Mesmos hiperparâmetros (2×256, lr 3e-4, batch 256, $\tau$ = 0,005, $\gamma$ = 0,99, $\alpha$ automático). Curvas sobrepostas indicam que a implementação nativa está correta.
+""")
+
+code(r"""
+e0 = analyze("e0_pendulum", "pendulum", panels=False)
+""")
+
+md(r"""
+## 6. Fine-tuning com Replay across Experiments (C7)
+
+Cenário `storm` (vento 20, turbulência 2), fora do currículo, no papel do "cenário em que o agente falha". Duas estratégias com o mesmo orçamento:
+
+- **Simétrica (paper)**: redes novas, batch 50% buffer anterior + 50% buffer novo.
+- **Buffer compartilhado (ablação)**: redes novas, novas transições anexadas ao buffer anterior, amostragem uniforme.
+""")
+
+code(r"""
+import json
+
+ft = RUNS / "e4_finetune"
+if ft.exists():
+    groups = load_experiment(ft)
+    plot_learning_curves(groups, title="Fine-tuning no cenário storm", threshold=200, show_events=None)
+    plt.show()
+    display(Markdown(summary_table(groups, 200, baseline="shared")))
+    results = ft / "cross_eval.json"
+    if results.exists():
+        display(json.loads(results.read_text()))
+else:
+    print("rode scripts/finetune_experiment.py")
 """)

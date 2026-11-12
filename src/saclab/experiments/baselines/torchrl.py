@@ -55,13 +55,23 @@ class _TorchRLPolicy:
 def build_torchrl_sac(obs_dim: int, act_dim: int, hidden_sizes: tuple[int, ...]):
     from tensordict.nn import TensorDictModule
     from torch import nn
-    from torchrl.modules import MLP, NormalParamExtractor, ProbabilisticActor, TanhNormal, ValueOperator
+    from torchrl.modules import (
+        MLP,
+        NormalParamExtractor,
+        ProbabilisticActor,
+        TanhNormal,
+        ValueOperator,
+    )
     from torchrl.objectives import SACLoss, SoftUpdate
 
     spec = _bounded_spec(act_dim)
     actor_net = nn.Sequential(
-        MLP(in_features=obs_dim, out_features=2 * act_dim, num_cells=list(hidden_sizes),
-            activation_class=nn.ReLU),
+        MLP(
+            in_features=obs_dim,
+            out_features=2 * act_dim,
+            num_cells=list(hidden_sizes),
+            activation_class=nn.ReLU,
+        ),
         NormalParamExtractor(),
     )
     actor = ProbabilisticActor(
@@ -73,8 +83,12 @@ def build_torchrl_sac(obs_dim: int, act_dim: int, hidden_sizes: tuple[int, ...])
         return_log_prob=False,
     )
     qvalue = ValueOperator(
-        MLP(in_features=obs_dim + act_dim, out_features=1, num_cells=list(hidden_sizes),
-            activation_class=nn.ReLU),
+        MLP(
+            in_features=obs_dim + act_dim,
+            out_features=1,
+            num_cells=list(hidden_sizes),
+            activation_class=nn.ReLU,
+        ),
         in_keys=["observation", "action"],
     )
     loss = SACLoss(

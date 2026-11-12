@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import gymnasium as gym
+import numpy as np
 from gymnasium.wrappers import RescaleAction
 
 from saclab.data.behavior import (
@@ -41,7 +42,8 @@ class EnvSpec:
     def make_single(self, scenario: Scenario = DEFAULT_SCENARIO) -> gym.Env:
         env = gym.make(self.gym_id, **{**self.base_kwargs, **scenario.kwargs})
         # O agente sempre age em [-1, 1]; os limites físicos ficam encapsulados no env.
-        return RescaleAction(env, -1.0, 1.0)
+        ones = np.ones(env.action_space.shape, dtype=np.float32)
+        return RescaleAction(env, -ones, ones)
 
     def make(self, scenarios: Sequence[Scenario] | None = None, seed: int = 0) -> ScenarioEnv:
         return ScenarioEnv(self.make_single, scenarios or self.scenarios, seed=seed)
@@ -73,7 +75,7 @@ ENV_SPECS: dict[str, EnvSpec] = {
         key="pendulum",
         gym_id="Pendulum-v1",
         success_threshold=-200.0,
-        behavior_policy=lambda seed: PendulumEnergySwingUp(seed=seed),
+        behavior_policy=lambda seed: PendulumEnergySwingUp(noise=0.8, energy_gain=0.2, seed=seed),
         defaults=dict(
             total_steps=20_000,
             warmup_steps=1_000,
@@ -88,7 +90,9 @@ ENV_SPECS: dict[str, EnvSpec] = {
         key="mountaincar",
         gym_id="MountainCarContinuous-v0",
         success_threshold=90.0,
-        behavior_policy=lambda seed: MountainCarEnergyPump(seed=seed),
+        behavior_policy=lambda seed: MountainCarEnergyPump(
+            noise=0.3, magnitude=0.4, random_prob=0.6, seed=seed
+        ),
         defaults=dict(
             total_steps=50_000,
             warmup_steps=5_000,
@@ -104,7 +108,7 @@ ENV_SPECS: dict[str, EnvSpec] = {
         gym_id="LunarLander-v3",
         base_kwargs={"continuous": True},
         success_threshold=200.0,
-        behavior_policy=lambda seed: LunarLanderHeuristic(seed=seed),
+        behavior_policy=lambda seed: LunarLanderHeuristic(noise=0.3, random_prob=0.2, seed=seed),
         curriculum=LUNAR_CURRICULUM,
         defaults=dict(
             total_steps=100_000,

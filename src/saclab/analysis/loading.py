@@ -44,9 +44,13 @@ def load_run(run_dir: Path, metric: str = "return_mean") -> tuple[np.ndarray, np
     return column(rows, "env_step"), column(rows, metric)
 
 
-def load_group(variant_dir: Path, metric: str = "return_mean", only_done: bool = True) -> RunGroup | None:
+def load_group(
+    variant_dir: Path, metric: str = "return_mean", only_done: bool = True
+) -> RunGroup | None:
     run_dirs = sorted(
-        d for d in variant_dir.glob("seed_*") if d.is_dir() and (not only_done or (d / "done").exists())
+        d
+        for d in variant_dir.glob("seed_*")
+        if d.is_dir() and (not only_done or (d / "done").exists())
     )
     if not run_dirs:
         return None

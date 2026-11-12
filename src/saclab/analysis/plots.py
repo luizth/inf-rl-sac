@@ -92,7 +92,9 @@ def plot_learning_curves(
     for name, g in groups.items():
         c = color_for(name, order)
         lw = 2.4 if name in ("full", "sac") else 1.8
-        ax.plot(g.steps, g.mean, color=c, linewidth=lw, label=f"{label_for(name)} (n={len(g.seeds)})")
+        ax.plot(
+            g.steps, g.mean, color=c, linewidth=lw, label=f"{label_for(name)} (n={len(g.seeds)})"
+        )
         ax.fill_between(g.steps, g.mean - g.std, g.mean + g.std, color=c, alpha=0.12, linewidth=0)
     if reference is not None:
         ax.axhline(reference, color=INK_MUTED, linestyle="--", linewidth=1.2, label=reference_label)
@@ -126,7 +128,9 @@ def plot_final_iqm(
         lo, hi = bootstrap_ci(scores)
         c = color_for(name, order)
         ax.barh(i, center, color=c, height=0.6)
-        ax.errorbar(center, i, xerr=[[center - lo], [hi - center]], color=INK, capsize=3, linewidth=1)
+        ax.errorbar(
+            center, i, xerr=[[center - lo], [hi - center]], color=INK, capsize=3, linewidth=1
+        )
         ax.text(hi, i, f"  {center:.0f}", va="center", fontsize=8, color=INK)
     ax.set_yticks(range(len(names)), [label_for(n) for n in names], fontsize=9, color=INK)
     style_axes(ax, f"retorno (últimos {int(last_frac * 100)}% do treino)", "", title)
@@ -144,16 +148,26 @@ def plot_ablation_panels(
     """Pequenos múltiplos: cada ablação contra o método completo e o SAC, na mesma escala."""
     others = [n for n in groups if n not in (full, baseline)]
     nrows = int(np.ceil(len(others) / ncols)) or 1
-    fig, axes = plt.subplots(nrows, ncols, figsize=(4.2 * ncols, 3.2 * nrows), sharey=True, squeeze=False)
+    fig, axes = plt.subplots(
+        nrows, ncols, figsize=(4.2 * ncols, 3.2 * nrows), sharey=True, squeeze=False
+    )
     for ax, name in zip(axes.flat, others, strict=False):
         subset = {k: groups[k] for k in (full, name, baseline) if k in groups}
-        plot_learning_curves(subset, ax=ax, title=label_for(name), reference=reference, show_events=name)
+        plot_learning_curves(
+            subset, ax=ax, title=label_for(name), reference=reference, show_events=name
+        )
         ax.get_legend().remove()
-    for ax in list(axes.flat)[len(others):]:
+    for ax in list(axes.flat)[len(others) :]:
         ax.set_visible(False)
     handles, labels = axes.flat[0].get_legend_handles_labels()
-    fig.legend(handles[:1] + handles[-2:], labels[:1] + labels[-2:], frameon=False, loc="upper center",
-               ncol=3, fontsize=9)
+    fig.legend(
+        handles[:1] + handles[-2:],
+        labels[:1] + labels[-2:],
+        frameon=False,
+        loc="upper center",
+        ncol=3,
+        fontsize=9,
+    )
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     return fig
 

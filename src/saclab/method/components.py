@@ -11,12 +11,12 @@ FULL_METHOD: frozenset[Component] = frozenset(
 )
 
 PAPER_VARIANTS: dict[str, frozenset[Component]] = {
-    "full": FULL_METHOD,                                            # (i)
-    "no_resets": FULL_METHOD - {C.RESETS, C.RESET_OFFLINE_STEPS},   # (ii)
-    "no_offline": FULL_METHOD - {C.OFFLINE_DATA},                   # (iii)
-    "no_curriculum": FULL_METHOD - {C.CURRICULUM},                  # (iv)
-    "no_offline_steps": FULL_METHOD - {C.RESET_OFFLINE_STEPS},      # (v)
-    "sac": frozenset(),                                             # (vi)
+    "full": FULL_METHOD,  # (i)
+    "no_resets": FULL_METHOD - {C.RESETS, C.RESET_OFFLINE_STEPS},  # (ii)
+    "no_offline": FULL_METHOD - {C.OFFLINE_DATA},  # (iii)
+    "no_curriculum": FULL_METHOD - {C.CURRICULUM},  # (iv)
+    "no_offline_steps": FULL_METHOD - {C.RESET_OFFLINE_STEPS},  # (v)
+    "sac": frozenset(),  # (vi)
 }
 
 EXTRA_VARIANTS: dict[str, frozenset[Component]] = {

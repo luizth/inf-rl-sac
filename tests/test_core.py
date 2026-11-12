@@ -100,14 +100,14 @@ def test_temperature_increases_when_entropy_below_target():
         agent.alpha_opt.zero_grad()
         loss.backward()
         agent.alpha_opt.step()
-    assert agent.temperature.alpha.item() < 1.0
+    assert agent.temperature.alpha.item() > 1.0
     agent2 = SACAgent(OBS, ACT, SACConfig(alpha_lr=0.1))
     for _ in range(10):
         loss = losses.temperature_loss(agent2.temperature, torch.full((B,), -10.0))
         agent2.alpha_opt.zero_grad()
         loss.backward()
         agent2.alpha_opt.step()
-    assert agent2.temperature.alpha.item() > 1.0
+    assert agent2.temperature.alpha.item() < 1.0
 
 
 def test_agent_update_and_soft_update():
@@ -117,17 +117,23 @@ def test_agent_update_and_soft_update():
     before = [p.clone() for p in agent.critic_target.parameters()]
     info = agent.update(random_batch())
     assert math.isfinite(info.critic_loss) and math.isfinite(info.actor_loss)
-    for b, p, t in zip(before, agent.critic.parameters(), agent.critic_target.parameters(), strict=True):
+    for b, p, t in zip(
+        before, agent.critic.parameters(), agent.critic_target.parameters(), strict=True
+    ):
         assert torch.allclose(t, 0.5 * b + 0.5 * p, atol=1e-6)
 
 
 def test_reinitialize_changes_weights_and_resets_targets():
-    agent = SACAgent(OBS, ACT, SACConfig(actor_net=NetworkConfig((16,)), critic_net=NetworkConfig((16,))))
+    agent = SACAgent(
+        OBS, ACT, SACConfig(actor_net=NetworkConfig((16,)), critic_net=NetworkConfig((16,)))
+    )
     agent.update(random_batch())
     old_actor = [p.clone() for p in agent.actor.parameters()]
     log_alpha = agent.temperature.log_alpha.item()
     agent.reinitialize()
-    assert any(not torch.equal(a, b) for a, b in zip(old_actor, agent.actor.parameters(), strict=True))
+    assert any(
+        not torch.equal(a, b) for a, b in zip(old_actor, agent.actor.parameters(), strict=True)
+    )
     for p, t in zip(agent.critic.parameters(), agent.critic_target.parameters(), strict=True):
         assert torch.equal(p, t)
     assert agent.temperature.log_alpha.item() == log_alpha

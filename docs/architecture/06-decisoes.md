@@ -50,7 +50,7 @@ Formato curto: **contexto → decisão → consequência**. Decisões marcadas *
 
 **Contexto.** "5-layer MLPs, all layers with a size of 256 … the last layer of the policy outputs the mean and standard deviation".
 **Decisão.** 5 camadas lineares no total: 4 ocultas de 256 e a camada de saída. LayerNorm antes de cada ReLU oculta.
-**Consequência.** `hidden_sizes=(256, 256, 256, 256)` nos presets do método.
+**Consequência.** `hidden_sizes=(256, 256, 256, 256)` no perfil `paper`. Os experimentos usam o perfil `method` (ADR-17).
 
 ### ADR-09: Batch 256 + 256 em vez de 512 + 512 *(adaptação de custo)*
 
@@ -98,3 +98,9 @@ Formato curto: **contexto → decisão → consequência**. Decisões marcadas *
 **Contexto.** Redes pequenas não aproveitam bem vários threads, e ablações são *embarrassingly parallel*.
 **Decisão.** `run_experiment` usa `ProcessPoolExecutor` com `torch.set_num_threads(1)` em cada worker. Execuções concluídas (arquivo `done`) são puladas.
 **Consequência.** Aceleração quase linear com o número de núcleos, e experimentos interrompidos podem ser retomados.
+
+### ADR-17: Rede 2×256 nos experimentos *(adaptação de custo, medida)*
+
+**Contexto.** Medição neste ambiente (CPU, 1 thread por processo): 9 ms por update com 2×256 e batch 256, contra 54 ms com a rede do paper (4×256 + LN) e batch 512. Com a rede do paper, uma execução de 100k passos no LunarLander leva ~1,5 h, e o E1 completo (7 variantes × 3 sementes) passaria de 8 h em 4 núcleos.
+**Decisão.** O perfil `method` (padrão de E1–E4) usa a rede padrão do SAC, 2×256, com LayerNorm conforme a variante, e mantém os demais hiperparâmetros do paper: lr 5e-4, batch online + batch offline e replay ratio 1. A rede do paper fica no perfil `paper` (`--profile paper`).
+**Consequência.** A comparação entre variantes continua isolando os componentes (ADR-13), porque todas usam a mesma rede. O efeito da profundidade da rede não é estudado aqui.
