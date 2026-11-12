@@ -115,6 +115,11 @@ Formato curto: **contexto → decisão → consequência**. Decisões marcadas *
 **Decisão.**
 
 - O E4 usa `gale` (vento 40, turbulência 3), acima da faixa documentada do Gymnasium. Nele o agente principal tem 37% de sucesso, próximo do "Failed scenario 1" do paper, com 28,4%. O cenário foi escolhido por sondagem do agente principal (semente 0, a melhor das três, como no paper) em cinco candidatos fora do currículo.
-- O orçamento sobe para 40k passos, cerca de 40% do treino principal (o paper usa 33%). Assim sobram 10k passos de recuperação após o reset.
+- O orçamento passa a ser de 100k passos, igual ao do treino principal.
+  - Uma segunda execução, com 40k passos (40% do treino principal; o paper usa 33%), terminou com as duas estratégias ainda subindo e abaixo do agente base. Redes reinicializadas precisam de cerca de 65k passos para chegar a 200 mesmo no treino principal (E1).
+  - No paper, 200k passos de fine-tuning são muitos passos em termos absolutos. Aqui, 33% do orçamento não basta para uma rede nova.
 
-**Consequência.** O E4 mede o que o paper mede: a recuperação de um cenário em que o agente falha. A execução descartada fica em `runs/e4_finetune_storm30k` e não é reportada.
+**Consequência.** O E4 mede o que o paper mede: a recuperação de um cenário em que o agente falha.
+
+- A execução com `storm` fica em `runs/e4_finetune_storm30k` e não é reportada.
+- A execução com 40k passos fica em `runs/e4_finetune_gale40k` e é reportada como resultado intermediário.

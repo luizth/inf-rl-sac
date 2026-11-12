@@ -72,7 +72,7 @@ def run_finetune_experiment(
     base_run: str | Path,
     scenario: str = "gale",
     seeds: tuple[int, ...] = (0, 1, 2),
-    total_steps: int = 40_000,
+    total_steps: int = 100_000,
     root: str | Path = "runs/e4_finetune",
     workers: int = 4,
 ) -> list[dict]:

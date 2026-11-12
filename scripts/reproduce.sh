@@ -31,8 +31,8 @@ uv run saclab ablation --env lunarlander --name e1_lunarlander --variants paper 
   --set train.save_artifacts=true
 
 # E4: fine-tuning (RaE) no cenário gale, fora do currículo: simétrico vs buffer compartilhado.
-# 40k passos: o reset cai no passo de gradiente 25k (ambiente 30k) e sobram 10k passos de recuperação.
-uv run saclab finetune runs/e1_lunarlander/full/seed_0 --scenario gale --seeds $SEEDS --steps 40000 --workers "$WORKERS"
+# 100k passos (o orçamento do treino principal): redes novas precisam disso para superar o agente base (ADR-18).
+uv run saclab finetune runs/e1_lunarlander/full/seed_0 --scenario gale --seeds $SEEDS --steps 100000 --workers "$WORKERS"
 
 for exp in runs/e0_pendulum runs/e3_pendulum_additive runs/e2_mountaincar runs/e1_lunarlander runs/e4_finetune; do
   uv run saclab plot "$exp"

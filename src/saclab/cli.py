@@ -163,7 +163,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("base_run", help="pasta de execução com agent.pt e buffer.npz")
     p.add_argument("--scenario", default="gale")
     p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
-    p.add_argument("--steps", type=int, default=40_000)
+    p.add_argument("--steps", type=int, default=100_000)
     p.add_argument("--out", default="runs/e4_finetune")
     p.add_argument("--workers", type=int, default=4)
     p.set_defaults(fn=cmd_finetune)
