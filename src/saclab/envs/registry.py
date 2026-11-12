@@ -1,0 +1,162 @@
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+import gymnasium as gym
+import numpy as np
+from gymnasium.wrappers import RescaleAction
+
+from saclab.data.behavior import (
+    BehaviorPolicy,
+    LunarLanderHeuristic,
+    MountainCarEnergyPump,
+    PendulumEnergySwingUp,
+)
+from saclab.envs.scenarios import Curriculum, Scenario, ScenarioEnv
+
+DEFAULT_SCENARIO = Scenario("default")
+
+
+@dataclass(frozen=True)
+class EnvSpec:
+    key: str
+    gym_id: str
+    success_threshold: float
+    base_kwargs: dict[str, Any] = field(default_factory=dict)
+    behavior_policy: Callable[[int], BehaviorPolicy] | None = None
+    curriculum: Curriculum | None = None
+    defaults: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def scenarios(self) -> tuple[Scenario, ...]:
+        """Distribuição de avaliação: a fase final do currículo, ou o ambiente padrão."""
+        return self.curriculum.final_phase() if self.curriculum else (DEFAULT_SCENARIO,)
+
+    def phase_scenarios(self, phase: int | None) -> tuple[Scenario, ...]:
+        if self.curriculum is None or phase is None:
+            return self.scenarios
+        return self.curriculum.phases[phase]
+
+    def make_single(self, scenario: Scenario = DEFAULT_SCENARIO) -> gym.Env:
+        env = gym.make(self.gym_id, **{**self.base_kwargs, **scenario.kwargs})
+        # O agente sempre age em [-1, 1]; os limites físicos ficam encapsulados no env.
+        ones = np.ones(env.action_space.shape, dtype=np.float32)
+        return RescaleAction(env, -ones, ones)
+
+    def make(self, scenarios: Sequence[Scenario] | None = None, seed: int = 0) -> ScenarioEnv:
+        return ScenarioEnv(self.make_single, scenarios or self.scenarios, seed=seed)
+
+
+_WIND = {"enable_wind": True}
+LUNAR_SCENARIOS = {
+    "calm": Scenario("calm", {}),
+    "breeze": Scenario("breeze", {**_WIND, "wind_power": 5.0, "turbulence_power": 0.5}),
+    "windy": Scenario("windy", {**_WIND, "wind_power": 10.0, "turbulence_power": 1.0}),
+    "gusty": Scenario("gusty", {**_WIND, "wind_power": 15.0, "turbulence_power": 1.5}),
+    "heavy": Scenario(
+        "heavy", {**_WIND, "gravity": -11.5, "wind_power": 10.0, "turbulence_power": 1.0}
+    ),
+    "storm": Scenario("storm", {**_WIND, "wind_power": 20.0, "turbulence_power": 2.0}),
+    # Fora do currículo e acima da faixa documentada do Gymnasium (vento <= 20): o agente principal
+    # generaliza para `storm`, mas falha aqui. É o "cenário em que o agente falha" do fine-tuning.
+    "gale": Scenario("gale", {**_WIND, "wind_power": 40.0, "turbulence_power": 3.0}),
+}
+_L = LUNAR_SCENARIOS
+LUNAR_CURRICULUM = Curriculum(
+    phases=(
+        (_L["calm"],),
+        (_L["calm"], _L["breeze"], _L["windy"]),
+        (_L["calm"], _L["breeze"], _L["windy"], _L["gusty"], _L["heavy"]),
+    )
+)
+
+
+ENV_SPECS: dict[str, EnvSpec] = {
+    "pendulum": EnvSpec(
+        key="pendulum",
+        gym_id="Pendulum-v1",
+        success_threshold=-200.0,
+        behavior_policy=lambda seed: PendulumEnergySwingUp(noise=0.8, energy_gain=0.2, seed=seed),
+        defaults=dict(
+            total_steps=20_000,
+            warmup_steps=1_000,
+            eval_every=1_000,
+            eval_episodes=10,
+            reset_interval=5_000,
+            offline_steps=2_000,
+            offline_episodes=50,
+        ),
+    ),
+    "mountaincar": EnvSpec(
+        key="mountaincar",
+        gym_id="MountainCarContinuous-v0",
+        success_threshold=90.0,
+        behavior_policy=lambda seed: MountainCarEnergyPump(
+            noise=0.3, magnitude=0.4, random_prob=0.6, seed=seed
+        ),
+        defaults=dict(
+            total_steps=50_000,
+            warmup_steps=5_000,
+            eval_every=2_500,
+            eval_episodes=5,
+            reset_interval=12_500,
+            offline_steps=3_200,
+            offline_episodes=50,
+        ),
+    ),
+    "lunarlander": EnvSpec(
+        key="lunarlander",
+        gym_id="LunarLander-v3",
+        base_kwargs={"continuous": True},
+        success_threshold=200.0,
+        behavior_policy=lambda seed: LunarLanderHeuristic(noise=0.3, random_prob=0.2, seed=seed),
+        curriculum=LUNAR_CURRICULUM,
+        defaults=dict(
+            total_steps=100_000,
+            warmup_steps=5_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=25_000,
+            offline_steps=6_400,
+            offline_episodes=100,
+            max_steps_per_phase=33_000,
+        ),
+    ),
+    "hopper": EnvSpec(
+        key="hopper",
+        gym_id="Hopper-v5",
+        success_threshold=1_000.0,
+        defaults=dict(
+            total_steps=100_000,
+            warmup_steps=5_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=25_000,
+            offline_steps=6_400,
+            offline_episodes=100,
+        ),
+    ),
+    "halfcheetah": EnvSpec(
+        key="halfcheetah",
+        gym_id="HalfCheetah-v5",
+        success_threshold=3_000.0,
+        defaults=dict(
+            total_steps=100_000,
+            warmup_steps=5_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=25_000,
+            offline_steps=6_400,
+            offline_episodes=100,
+        ),
+    ),
+}
+
+
+def get_spec(key: str) -> EnvSpec:
+    try:
+        return ENV_SPECS[key]
+    except KeyError as e:
+        raise KeyError(f"ambiente desconhecido '{key}'. Disponíveis: {sorted(ENV_SPECS)}") from e
