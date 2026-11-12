@@ -447,7 +447,7 @@ e0 = analyze("e0_pendulum", "pendulum", panels=False)
 md(r"""
 ## 6. Fine-tuning com Replay across Experiments (C7)
 
-Cenário `storm` (vento 20, turbulência 2), fora do currículo, no papel do "cenário em que o agente falha". Duas estratégias com o mesmo orçamento:
+Cenário `gale` (vento 40, turbulência 3), fora do currículo, no papel do "cenário em que o agente falha": o agente principal tem ~37% de sucesso nele. Duas estratégias com o mesmo orçamento:
 
 - **Simétrica (paper)**: redes novas, batch 50% buffer anterior + 50% buffer novo.
 - **Buffer compartilhado (ablação)**: redes novas, novas transições anexadas ao buffer anterior, amostragem uniforme.
@@ -459,14 +459,14 @@ import json
 ft = RUNS / "e4_finetune"
 if ft.exists():
     groups = load_experiment(ft)
-    plot_learning_curves(groups, title="Fine-tuning no cenário storm", threshold=200, show_events=None)
+    plot_learning_curves(groups, title="Fine-tuning no cenário gale", threshold=200, show_events=None)
     plt.show()
     display(Markdown(summary_table(groups, 200, baseline="shared")))
     results = ft / "cross_eval.json"
     if results.exists():
         display(json.loads(results.read_text()))
 else:
-    print("rode scripts/finetune_experiment.py")
+    print("rode: uv run saclab finetune runs/e1_lunarlander/full/seed_0")
 """)
 
 
@@ -476,7 +476,11 @@ def build(path: Path) -> None:
         nbf.v4.new_markdown_cell(src) if kind == "md" else nbf.v4.new_code_cell(src)
         for kind, src in cells
     ]
-    nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
+    nb.metadata["kernelspec"] = {
+        "name": "python3",
+        "display_name": "Python 3",
+        "language": "python",
+    }
     path.parent.mkdir(parents=True, exist_ok=True)
     nbf.write(nb, path)
     print(f"{path}: {len(cells)} células")

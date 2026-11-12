@@ -23,9 +23,7 @@ VARIANT_COLORS = {
     "no_offline": SERIES[2],
     "no_curriculum": SERIES[3],
     "no_offline_steps": SERIES[4],
-    "sb3_sac": SERIES[5],
     "no_layernorm": SERIES[6],
-    "torchrl_sac": SERIES[7],
     "sac": BASELINE_GRAY,
 }
 
@@ -45,10 +43,11 @@ EVENT_STYLE = {"reset": ("#9a9992", ":"), "phase_change": ("#c3c2b7", "--")}
 
 
 def color_for(variant: str, order: list[str]) -> str:
+    """Cor fixa para as variantes do paper; as demais recebem, em ordem, as cores livres da figura."""
     if variant in VARIANT_COLORS:
         return VARIANT_COLORS[variant]
-    used = set(VARIANT_COLORS.values())
-    free = [c for c in SERIES if c not in used] or SERIES
+    used = {VARIANT_COLORS[v] for v in order if v in VARIANT_COLORS}
+    free = [c for c in SERIES if c not in used]
     extra = [v for v in order if v not in VARIANT_COLORS]
     return free[extra.index(variant) % len(free)]
 
@@ -84,11 +83,16 @@ def plot_learning_curves(
     threshold: float | None = None,
     show_events: str | None = "full",
     ylabel: str = "retorno de avaliação",
+    color_order: list[str] | None = None,
 ) -> Axes:
-    """Média ± desvio padrão entre sementes. Marca resets e trocas de fase de uma variante."""
+    """Média ± desvio padrão entre sementes. Marca resets e trocas de fase de uma variante.
+
+    `color_order` é a lista completa de variantes do experimento: um subconjunto plotado
+    mantém as cores que as variantes têm na figura completa.
+    """
     if ax is None:
         _, ax = plt.subplots(figsize=(8, 4.5))
-    order = list(groups)
+    order = color_order or list(groups)
     for name, g in groups.items():
         c = color_for(name, order)
         lw = 2.4 if name in ("full", "sac") else 1.8
@@ -154,18 +158,26 @@ def plot_ablation_panels(
     for ax, name in zip(axes.flat, others, strict=False):
         subset = {k: groups[k] for k in (full, name, baseline) if k in groups}
         plot_learning_curves(
-            subset, ax=ax, title=label_for(name), reference=reference, show_events=name
+            subset,
+            ax=ax,
+            title=label_for(name),
+            reference=reference,
+            show_events=name,
+            color_order=list(groups),
         )
         ax.get_legend().remove()
     for ax in list(axes.flat)[len(others) :]:
         ax.set_visible(False)
+    # Legenda comum só com as referências; cada painel nomeia sua variante no título.
+    common = (label_for(full), label_for(baseline), "π_o")
     handles, labels = axes.flat[0].get_legend_handles_labels()
+    keep = [(h, lab) for h, lab in zip(handles, labels, strict=True) if lab.startswith(common)]
     fig.legend(
-        handles[:1] + handles[-2:],
-        labels[:1] + labels[-2:],
+        [h for h, _ in keep],
+        [lab for _, lab in keep],
         frameon=False,
         loc="upper center",
-        ncol=3,
+        ncol=len(keep),
         fontsize=9,
     )
     fig.tight_layout(rect=(0, 0, 1, 0.93))

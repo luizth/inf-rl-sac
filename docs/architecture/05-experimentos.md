@@ -28,7 +28,8 @@ Regra de escala: o paper faz cerca de 6 resets em 600k passos. Aqui o intervalo 
 | `windy` | `wind_power=10`, `turbulence_power=1.0` |
 | `gusty` | `wind_power=15`, `turbulence_power=1.5` |
 | `heavy` | `gravity=-11.5`, `wind_power=10`, `turbulence_power=1.0` |
-| `storm` (fora do currículo: fine-tuning) | `wind_power=20`, `turbulence_power=2.0` |
+| `storm` (fora do currículo: teste de generalização) | `wind_power=20`, `turbulence_power=2.0` |
+| `gale` (fora do currículo: fine-tuning) | `wind_power=40`, `turbulence_power=3.0` |
 
 | Fase | Cenários | Sobreposição com a anterior |
 |---|---|---|
@@ -57,7 +58,7 @@ A calibração mira o nível *medium*: bem melhor que aleatório, claramente aba
 | **E1** | Reprodução da ablação do paper (Fig. 3) | `lunarlander` | (i) `full`, (ii) `no_resets`, (iii) `no_offline`, (iv) `no_curriculum`, (v) `no_offline_steps`, (vi) `sac`, mais `no_layernorm` | 5 (mínimo 3) |
 | **E2** | Dados offline resolvem exploração difícil? | `mountaincar` | `sac`, `sac+offline_data+layer_norm`, `full` | 5 |
 | **E3** | Ablação aditiva: quanto cada componente adiciona sozinho? | `pendulum` | `sac`, `sac+layer_norm`, `sac+resets`, `sac+resets+reset_offline_steps`, `sac+offline_data`, `full` | 5 |
-| **E4** | Fine-tuning por amostragem simétrica (Fig. 4 e Tab. 2) | `lunarlander`, cenário `storm` | `finetune(symmetric=True)` vs `finetune(symmetric=False)` (buffer compartilhado, amostragem uniforme) | 3 |
+| **E4** | Fine-tuning por amostragem simétrica (Fig. 4 e Tab. 2) | `lunarlander`, cenário `gale` (40k passos) | `finetune(symmetric=True)` vs `finetune(symmetric=False)` (buffer compartilhado, amostragem uniforme) | 3 |
 | **E5** (opcional) | Generalização para MuJoCo 100k (Tab. 4) | `hopper`, `halfcheetah` | `sac`, `full` | 3 |
 
 ## 5.4 Hiperparâmetros comuns

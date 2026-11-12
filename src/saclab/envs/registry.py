@@ -59,6 +59,9 @@ LUNAR_SCENARIOS = {
         "heavy", {**_WIND, "gravity": -11.5, "wind_power": 10.0, "turbulence_power": 1.0}
     ),
     "storm": Scenario("storm", {**_WIND, "wind_power": 20.0, "turbulence_power": 2.0}),
+    # Fora do currículo e acima da faixa documentada do Gymnasium (vento <= 20): o agente principal
+    # generaliza para `storm`, mas falha aqui. É o "cenário em que o agente falha" do fine-tuning.
+    "gale": Scenario("gale", {**_WIND, "wind_power": 40.0, "turbulence_power": 3.0}),
 }
 _L = LUNAR_SCENARIOS
 LUNAR_CURRICULUM = Curriculum(

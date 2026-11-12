@@ -12,6 +12,25 @@ Este documento traz os resultados dos experimentos definidos em [05-experimentos
 
 - **Figuras:** a cópia versionada fica em `docs/figures/`. As figuras originais ficam em `runs/<experimento>/figures/`.
 
+## E0 — Validação do SAC nativo
+
+Este experimento compara o SAC nativo com duas bibliotecas no Pendulum-v1, com 20k passos e os mesmos hiperparâmetros: perfil `validation`, rede 2×256 sem LayerNorm, lr 3e-4, batch 256, $\tau$ = 0,005 e $\alpha$ automático.
+
+- **SB3:** a biblioteca inteira, com laço, buffer e perdas próprios.
+- **TorchRL:** só o `SACLoss` e o `SoftUpdate` da biblioteca, rodando sobre o laço e o buffer deste projeto. Isola a conferência das perdas.
+
+![E0](figures/e0/curves.png)
+
+| Implementação | Final IQM [IC 95%] | Média ± dp | AUC | Passos até −200 |
+|---|---|---|---|---|
+| SAC nativo (`saclab`) | −125.0 [−137.5, −116.1] | −125.0 ± 9.1 | −378 | 5k |
+| Stable-Baselines3 | −126.6 [−138.1, −116.9] | −126.6 ± 8.7 | −381 | 9k |
+| TorchRL | −127.6 [−136.4, −119.8] | −127.6 ± 6.8 | −369 | 4k |
+
+**A implementação nativa está correta.** As três curvas se sobrepõem a partir de 9k passos. Os intervalos finais praticamente coincidem, e o AUC difere em menos de 3%.
+
+A diferença em "passos até −200" vem de uma única avaliação. A curva média do SB3 fica logo abaixo do limiar em 5k passos e o cruza em 9k. É ruído de 3 sementes, não uma diferença de algoritmo.
+
 ## E1 — Ablação do paper no LunarLander
 
 Este é o análogo da Fig. 3 do paper. O ambiente tem três fases de currículo e vento crescente (`calm/breeze` → `windy/gusty` → `heavy/storm`). O limiar de sucesso é 200. A política comportamental $\pi_o$ obtém 75 na fase final.
@@ -21,7 +40,8 @@ Este é o análogo da Fig. 3 do paper. O ambiente tem três fases de currículo 
 Na figura acima:
 
 - As linhas tracejadas marcam as trocas de fase do currículo.
-- As linhas pontilhadas marcam os resets, em 25k, 50k e 75k.
+- As linhas pontilhadas marcam os resets, a cada 25k passos de gradiente. Como o aquecimento é de 5k passos, eles caem nos passos de ambiente 30k, 55k e 80k.
+- A linha tracejada escura é o retorno de $\pi_o$.
 - O sombreado mostra ±1 desvio padrão entre as sementes.
 
 ![Painéis de ablação](figures/e1/ablation_panels.png)
@@ -38,9 +58,9 @@ Na figura acima:
 
 O speedup mede quanto antes cada variante atinge o desempenho final do SAC, que é 83. Esse alvo é baixo, por isso quase todas as variantes saturam no mesmo valor.
 
-**Queda pós-reset.** A tabela mostra o retorno médio entre as sementes imediatamente antes de cada reset e na avaliação seguinte, 5k passos depois.
+**Queda pós-reset.** A tabela mostra o retorno médio entre as sementes na última avaliação antes de cada reset e na primeira depois dele, já após a rajada offline.
 
-| Variante | Reset 1 (25k) | Reset 2 (50k) | Reset 3 (75k) |
+| Variante | Reset 1 (25k → 30k) | Reset 2 (50k → 55k) | Reset 3 (75k → 80k) |
 |---|---|---|---|
 | (i) método completo | 106 → −11 | 159 → 70 | 219 → 92 |
 | (iv) sem currículo | 144 → −37 | 127 → −35 | 191 → 28 |
@@ -118,3 +138,53 @@ Estes resultados estão alinhados com o paper:
 - o método completo é o mais estável (dp 5, contra 17–97 das demais variantes do paper).
 
 A divergência está nos resets e no LayerNorm. São justamente os dois componentes cujo efeito depende de treino longo e de rede profunda, que este projeto reduziu.
+
+## E2 — Dados offline e exploração difícil (MountainCarContinuous)
+
+O MountainCarContinuous tem recompensa esparsa: +100 ao alcançar a bandeira, menos uma penalidade quadrática por energia gasta. É o teste mais direto do papel de $\mathcal D_{\pi_o}$ na exploração. O limiar é 90. $\pi_o$ obtém 84, com 16% de sucesso.
+
+Neste ambiente o orçamento é de 50k passos, com resets a cada 12,5k passos de gradiente (passos de ambiente 17,5k, 30k e 42,5k).
+
+![E2](figures/e2/curves.png)
+
+| Variante | Final IQM [IC 95%] | Média ± dp | AUC | Sementes que alcançam a bandeira (sucesso ≥ 50%) | Primeiro sucesso ≥ 50% |
+|---|---|---|---|---|---|
+| (vi) SAC | 0.0 [0.0, 0.0] | 0.0 ± 0.0 | −0.1 | 0/3 | — |
+| SAC + dados offline + LayerNorm | **73.5** [31.0, 94.8] | 73.5 ± 30.0 | 22.3 | **3/3** | 12,5k / 17,5k / 27,5k |
+| (i) método completo | 41.1 [−1.2, 62.7] | 41.1 ± 29.9 | **24.3** | **3/3** | 12,5k / 25k / 27,5k |
+
+**Sem dados offline, o SAC não sai do lugar.** As 3 sementes convergem para a política "não acelerar", com retorno 0. É o ótimo local clássico do MountainCar: a exploração gaussiana nunca encontra a bandeira, e a penalidade de energia empurra a ação para zero.
+
+**Com $\mathcal D_{\pi_o}$, todas as sementes resolvem.** As transições de $\pi_o$ que chegam à bandeira propagam o +100 pelo crítico via alvo TD desde o primeiro batch. O agente supera $\pi_o$: as três sementes de `sac+offline_data+layer_norm` terminam entre 94 e 95, acima dos 84 de $\pi_o$.
+
+Este é o resultado mais nítido do projeto e confirma o argumento central do paper: dados de uma política sub-ótima resolvem a exploração e depois podem ser descartados.
+
+**Os resets custam caro aqui.** `full` tem AUC parecido, mas desempenho final menor. Em uma das sementes, o agente estava em 94 com 100% de sucesso antes do terceiro reset, em 42,5k. Depois do reset, ele cai para 55 e, em seguida, converge para "não acelerar", terminando em −2,5. As outras duas terminam em 93 e 94.
+
+A explicação provável é o descarte de $\mathcal D_{\pi_o}$ no primeiro reset. Depois dele, a rede nova depende só do buffer online. Nesse buffer, as transições que alcançam a bandeira são minoria, e os 3.200 passos offline nem sempre bastam para reconstruir o caminho.
+
+## E3 — Ablação aditiva no Pendulum
+
+Aqui a pergunta é o que cada componente adiciona sozinho ao SAC. O ambiente é o Pendulum-v1, com 20k passos e resets a cada 5k passos de gradiente (passos de ambiente 6k, 11k e 16k). $\pi_o$ obtém −461.
+
+![E3](figures/e3/ablation_panels.png)
+
+| Variante | Final IQM [IC 95%] | Média ± dp | AUC | Retorno na última avaliação (média) |
+|---|---|---|---|---|
+| (vi) SAC | −125.8 [−138.5, −119.1] | −125.8 ± 9.0 | −367 | −126 |
+| SAC + LayerNorm | −159.6 [−191.3, −137.0] | −159.6 ± 23.1 | **−338** | −151 |
+| SAC + resets | −310.4 [−342.1, −252.3] | −310.4 ± 41.2 | −783 | −141 |
+| SAC + resets + passos offline no reset | −130.2 [−141.0, −118.1] | −130.2 ± 9.4 | −429 | −131 |
+| SAC + dados offline + LayerNorm | −135.9 [−145.3, −124.7] | −135.9 ± 8.5 | −348 | −134 |
+| (i) método completo | −134.6 [−149.0, −118.9] | −134.6 ± 12.3 | −380 | −147 |
+
+**O Pendulum tem efeito teto.** O SAC vanilla resolve o problema em 4k passos, e todas as variantes cruzam −200 na mesma avaliação. Não sobra eficiência amostral para nenhum componente melhorar. Por isso as diferenças finais ficam dentro do ruído, com uma exceção, discutida abaixo.
+
+**Os resets sozinhos são destrutivos.** `sac+resets` cai para cerca de −1.300 a cada reset e leva de 3k a 4k passos para voltar. O IQM final de −310 reflete essa recuperação: os últimos 10% das avaliações incluem a queda do reset em 16k. Na última avaliação, a variante já voltou a −141.
+
+**A rajada offline (C3) anula quase todo esse custo.** Com 2.000 passos offline após cada reset, a queda vai de cerca de −1.300 para −390 a −780. A recuperação ocorre na avaliação seguinte, e o desempenho final volta ao do SAC (−130 contra −126).
+
+Este é o isolamento mais limpo de C3 nos experimentos. Ele mostra a mesma coisa que o E1: resets só são viáveis acompanhados da rajada offline.
+
+**LayerNorm e dados offline aceleram um pouco o início.** `sac+layer_norm` e `sac+offline_data+layer_norm` têm os melhores AUCs (−338 e −348, contra −367 do SAC). A diferença vem dos primeiros 4k passos: em 3k passos, as duas variantes já estão em −460 e −630, enquanto o SAC está em −920. O efeito é pequeno porque o problema é fácil.
+

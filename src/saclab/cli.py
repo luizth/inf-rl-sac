@@ -69,6 +69,16 @@ def cmd_baseline(args: argparse.Namespace) -> None:
         fn(args.env, seed, args.steps, out, verbose=True)
 
 
+def _behavior_return(spec) -> float | None:
+    """Retorno de π_o na distribuição de avaliação (fase final do currículo), se o dataset existir."""
+    from saclab.config import MethodConfig
+    from saclab.data.datasets import dataset_stats
+
+    phase = len(spec.curriculum.phases) - 1 if spec.curriculum else None
+    episodes = spec.defaults.get("offline_episodes", MethodConfig.offline_episodes)
+    return dataset_stats(spec, phase, episodes).get("return_mean")
+
+
 def cmd_plot(args: argparse.Namespace) -> None:
     from saclab.analysis import (
         load_experiment,
@@ -87,14 +97,16 @@ def cmd_plot(args: argparse.Namespace) -> None:
         if (exp / "experiment.json").exists()
         else {}
     )
-    threshold = get_spec(meta["env_key"]).success_threshold if "env_key" in meta else 0.0
+    spec = get_spec(meta["env_key"]) if "env_key" in meta else None
+    threshold = spec.success_threshold if spec else 0.0
+    # Fine-tuning avalia num cenário fora do currículo: o retorno de π_o não se aplica.
+    reference = _behavior_return(spec) if spec and "base_run" not in meta else None
     out = Path(args.out or exp / "figures")
-    print(
-        save(plot_learning_curves(groups, title=exp.name, threshold=threshold), out / "curves.png")
-    )
+    curves = plot_learning_curves(groups, title=exp.name, threshold=threshold, reference=reference)
+    print(save(curves, out / "curves.png"))
     print(save(plot_final_iqm(groups), out / "final_iqm.png"))
     if "full" in groups and len(groups) > 2:
-        print(save(plot_ablation_panels(groups), out / "ablation_panels.png"))
+        print(save(plot_ablation_panels(groups, reference=reference), out / "ablation_panels.png"))
     table = summary_table(groups, threshold)
     (out / "summary.md").write_text(table + "\n")
     print(table)
@@ -149,9 +161,9 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("finetune", help="E4: fine-tuning RaE a partir de uma execução salva")
     p.add_argument("base_run", help="pasta de execução com agent.pt e buffer.npz")
-    p.add_argument("--scenario", default="storm")
+    p.add_argument("--scenario", default="gale")
     p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
-    p.add_argument("--steps", type=int, default=30_000)
+    p.add_argument("--steps", type=int, default=40_000)
     p.add_argument("--out", default="runs/e4_finetune")
     p.add_argument("--workers", type=int, default=4)
     p.set_defaults(fn=cmd_finetune)
