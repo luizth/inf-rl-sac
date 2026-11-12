@@ -104,3 +104,17 @@ Formato curto: **contexto → decisão → consequência**. Decisões marcadas *
 **Contexto.** Medição neste ambiente (CPU, 1 thread por processo): 9 ms por update com 2×256 e batch 256, contra 54 ms com a rede do paper (4×256 + LN) e batch 512. Com a rede do paper, uma execução de 100k passos no LunarLander leva ~1,5 h, e o E1 completo (7 variantes × 3 sementes) passaria de 8 h em 4 núcleos.
 **Decisão.** O perfil `method` (padrão de E1–E4) usa a rede padrão do SAC, 2×256, com LayerNorm conforme a variante, e mantém os demais hiperparâmetros do paper: lr 5e-4, batch online + batch offline e replay ratio 1. A rede do paper fica no perfil `paper` (`--profile paper`).
 **Consequência.** A comparação entre variantes continua isolando os componentes (ADR-13), porque todas usam a mesma rede. O efeito da profundidade da rede não é estudado aqui.
+
+### ADR-18: Cenário e orçamento do fine-tuning (E4) *(corrigido após a primeira execução)*
+
+**Contexto.** A primeira execução do E4 usou `storm` (vento 20), com 30k passos. Isso teve dois problemas:
+
+- O agente principal generaliza para `storm`, com 225 de retorno e 80% de sucesso. Logo, não havia "cenário em que o agente falha".
+- Com 5k passos de aquecimento, o reset agendado em 25k passos de gradiente cai no passo de ambiente 30k, que é o último. A avaliação final media um agente recém-reinicializado.
+
+**Decisão.**
+
+- O E4 usa `gale` (vento 40, turbulência 3), acima da faixa documentada do Gymnasium. Nele o agente principal tem 37% de sucesso, próximo do "Failed scenario 1" do paper, com 28,4%. O cenário foi escolhido por sondagem do agente principal (semente 0, a melhor das três, como no paper) em cinco candidatos fora do currículo.
+- O orçamento sobe para 40k passos, cerca de 40% do treino principal (o paper usa 33%). Assim sobram 10k passos de recuperação após o reset.
+
+**Consequência.** O E4 mede o que o paper mede: a recuperação de um cenário em que o agente falha. A execução descartada fica em `runs/e4_finetune_storm30k` e não é reportada.
