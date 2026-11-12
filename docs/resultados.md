@@ -188,3 +188,58 @@ Este é o isolamento mais limpo de C3 nos experimentos. Ele mostra a mesma coisa
 
 **LayerNorm e dados offline aceleram um pouco o início.** `sac+layer_norm` e `sac+offline_data+layer_norm` têm os melhores AUCs (−338 e −348, contra −367 do SAC). A diferença vem dos primeiros 4k passos: em 3k passos, as duas variantes já estão em −460 e −630, enquanto o SAC está em −920. O efeito é pequeno porque o problema é fácil.
 
+
+## E4 — Fine-tuning com Replay across Experiments
+
+Este experimento corresponde à Fig. 4 e à Tab. 2 do paper. A configuração é a seguinte:
+
+- **Ponto de partida:** a execução `full/seed_0` do E1, com agente e buffer salvos. É a melhor semente, como no paper.
+- **Cenário de fine-tuning:** `gale`, com vento 40 e turbulência 3. Fica fora do currículo e acima da faixa documentada do Gymnasium. O agente base acerta 40% dos pousos nele, contra 90% na fase final do currículo.
+- **Treino:** redes novas, 100k passos e o mesmo agendamento de resets (30k, 55k e 80k).
+- **Comparação:** amostragem simétrica 50/50 entre o buffer anterior e o novo (paper) contra buffer compartilhado com amostragem uniforme (ablação).
+- **Avaliação cruzada:** 20 episódios com semente fixa, no `gale` e na fase final do currículo.
+
+A escolha do cenário e do orçamento está registrada na ADR-18.
+
+![E4](figures/e4/curves.png)
+
+| | Retorno no `gale` | Sucesso no `gale` | Retorno na fase final | Sucesso na fase final |
+|---|---|---|---|---|
+| Agente base | −14.9 | 40% | 242.9 | 90% |
+| Simétrica (sementes 0/1/2) | 1.7 / −21.3 / 18.8 | 25% / 20% / 40% | 248.4 / 228.5 / 205.5 | 95% / 90% / 75% |
+| Compartilhado (sementes 0/1/2) | 74.9 / 69.5 / 22.9 | 35% / 30% / 40% | 228.9 / 230.6 / 205.6 | 90% / 85% / 75% |
+
+Curvas de treino no `gale` (avaliação com 10 episódios):
+
+| Estratégia | Final IQM [IC 95%] | Média ± dp | AUC |
+|---|---|---|---|
+| Simétrica | −45.8 [−66.7, −8.7] | −45.8 ± 26.3 | −108.4 |
+| Compartilhado | 11.6 [−41.7, 90.1] | 11.6 ± 56.7 | −95.0 |
+
+**O resultado do paper não se reproduziu.** No paper, o agente vai de 28,4% para 77,6% de sucesso no cenário falho, e a amostragem simétrica supera o buffer compartilhado em desempenho e velocidade. Aqui, nenhuma das estratégias supera o agente base em taxa de sucesso no `gale`. A amostragem simétrica também não supera o buffer compartilhado: o compartilhado tem retorno maior em duas das três sementes, e as curvas se sobrepõem.
+
+**O retorno melhora, a taxa de sucesso não.** Quatro das seis execuções terminam com retorno no `gale` acima do agente base. Como o sucesso exige retorno ≥ 200, o ganho vem de pousos menos ruins, não de mais pousos completos.
+
+**A fase final do currículo é preservada.** Os agentes ajustados ficam entre 205 e 248 de retorno, com 75% a 95% de sucesso, contra 243 e 90% do agente base. É a mesma degradação leve que o paper relata na Tab. 2 (90,0% → 88,0%).
+
+**O resultado intermediário de 40k confirma a tendência.** Com 40k passos, os agentes ajustados ficaram abaixo do agente base nos dois cenários: 5% a 35% de sucesso no `gale` e 50% a 70% na fase final. Os 60k passos extras recuperam a fase final, mas não o `gale`. Esse resultado fica em `runs/e4_finetune_gale40k`.
+
+Hipóteses para a divergência, em ordem de plausibilidade:
+
+1. **O `gale` pode estar perto do teto de desempenho.** Com vento 40, muitos episódios podem não admitir pouso com retorno ≥ 200. O paper tem um caso análogo: o "cenário falho 3", que é inerentemente difícil e fica em 0% a 14%. Neste projeto, não foi medido um limite superior para o `gale`.
+2. **A escala é menor.** O paper usa 200k passos de fine-tuning sobre um treino de 600k, numa rede maior. Aqui, uma rede 2×256 recomeça do zero com o mesmo orçamento do treino principal, e o último reset (80k) fica a apenas 20k passos do fim. A curva cai na avaliação de 80k em cinco das seis execuções.
+3. **A avaliação é ruidosa.** Com 20 episódios, o erro padrão de uma taxa de sucesso de 40% é de cerca de 11 pontos percentuais. As diferenças entre estratégias ficam dentro desse ruído.
+
+O mecanismo do paper continua implementado e testado (`method/fine_tuning.py`). O que este experimento não confirma é o ganho no cenário falho nesta escala.
+
+## Resumo geral
+
+| Experimento | Pergunta | Resultado |
+|---|---|---|
+| E0 | O SAC nativo está correto? | **Sim.** −125, contra −127 do SB3 e −128 do TorchRL, dentro do ruído. |
+| E1 | A ablação do paper se reproduz? | **Em grande parte.** Quatro de cinco critérios atendidos. O método completo é o mais estável e atinge o nível de $\pi_o$ em 15k passos, contra 90k do SAC. Resets e LayerNorm não mostram o ganho do paper. |
+| E2 | Dados offline resolvem exploração difícil? | **Sim, com clareza.** O SAC fica em 0 nas três sementes; com $\mathcal D_{\pi_o}$, as três chegam à bandeira e superam $\pi_o$. Os resets podem destruir esse ganho depois que $\mathcal D_{\pi_o}$ é descartado. |
+| E3 | O que cada componente adiciona sozinho? | **Pouco, por efeito teto.** O resultado limpo é o de C3: resets sem rajada offline são destrutivos, e a rajada anula quase todo o custo. |
+| E4 | O fine-tuning RaE corrige um cenário falho? | **Não nesta escala.** O retorno no cenário falho melhora e a fase final é preservada, mas a taxa de sucesso não sobe e a amostragem simétrica não supera o buffer compartilhado. |
+
+Os componentes que dependem dos dados de $\pi_o$ (C4 e C3) se reproduzem com nitidez em todos os ambientes. Os componentes que dependem de treino longo e de rede grande (C2, C5 e C7) não se reproduzem nesta escala. É a mesma fronteira apontada no E1: o projeto reduziu justamente o que esses componentes precisam para funcionar.
