@@ -232,12 +232,12 @@ Hipóteses para a divergência, em ordem de plausibilidade:
 
 O mecanismo do paper continua implementado e testado (`method/fine_tuning.py`). O que este experimento não confirma é o ganho no cenário falho nesta escala.
 
-## Tab. 4 — MuJoCo com dados D4RL *medium* (Hopper)
+## Tab. 4 — MuJoCo com dados *medium* (Hopper)
 
 Este experimento corresponde à Tab. 4 do Apêndice G do paper. A configuração segue a Tab. 3 (ADR-19):
 
 - **Ambiente:** `Hopper-v5`, 100k passos de ambiente, 25k ações aleatórias iniciais, 5 sementes.
-- **Dados offline:** Minari `mujoco/hopper/medium-v0`, o sucessor do D4RL *medium*. São 999k transições, com retorno médio de 2818.
+- **Dados offline:** Minari `mujoco/hopper/medium-v0`, o sucessor do D4RL *medium*. São 999k transições, com retorno médio de 2818. O experimento B, mais abaixo, repete o método com o D4RL *medium* v2 original.
 - **Rede:** 4 camadas ocultas de 256 mais a saída (5 camadas, ADR-08). Batches online e offline de 512, lr 5e-4, γ = 0.997.
 - **Variantes:** o SAC usa o mesmo perfil, sem componentes. O método completo usa LayerNorm, amostragem simétrica 50/50 com o dataset e resets a cada 100k passos de gradiente.
 - **Consequência dos parâmetros literais:** 100k − 25k = 75k passos de gradiente, abaixo do intervalo de reset. **Nenhum reset acontece, e o dataset nunca é descartado.** Na prática, o método completo é SAC + dados offline simétricos + LayerNorm.
@@ -271,6 +271,30 @@ O escore final é a média das avaliações de 90k, 95k e 100k passos, com 10 ep
 
 Em resumo, a reprodução é consistente com o paper dentro do ruído de 5 sementes. Uma comparação mais fina depende de parâmetros do MuJoCo que o paper não publica.
 
+### Diagnóstico: SAC de biblioteca (A) e dataset D4RL (B)
+
+Dois experimentos isolam as hipóteses principais, ambos com o perfil `table3` (γ = 0,997):
+
+- **A — SAC do Stable-Baselines3**, mesma rede, lr, batch e γ, 2 sementes. Valida o nosso SAC.
+- **B — método com o D4RL *medium* v2 original**, o dataset que TD3+BC e TD7 usam (ambiente `hopper_d4rl`, espelho `imone/D4RL`). Tem 1M de transições e retorno 1422 ± 379, metade dos 2818 do Minari. Isola o efeito do dataset.
+
+![Tab. 4 Hopper com D4RL](figures/tab4_hopper_d4rl/curves.png)
+
+| | Paper (Tab. 4) | Média ± dp | IQM [IC 95%] | Escore final por semente |
+|---|---|---|---|---|
+| SAC nativo | 1830.02 ± 479.80 | 1167.9 ± 721.4 | 1076.1 [477.5, 1986.4] | 566 / 2178 / 433 / 772 / 1891 |
+| SAC Stable-Baselines3 (A) | | 1733.7 ± 977.0 | — | 757 / 2711 |
+| Método, Minari | 1911.12 ± 409.40 | 1489.9 ± 139.4 | 1489.4 [1336.0, 1651.3] | 1458 / 1541 / 1275 / 1706 / 1469 |
+| Método, D4RL (B) | 1911.12 ± 409.40 | 1735.1 ± 762.0 | 1735.4 [879.3, 2643.6] | 1576 / 2873 / 2186 / 1445 / 597 |
+
+**O nosso SAC se comporta como o da biblioteca.** O SAC do Stable-Baselines3 repete o padrão bimodal: uma semente em 757 e outra em 2711. O baixo nível do SAC nativo vem da variância entre sementes, não de erro de implementação.
+
+**Com o D4RL, a média do método chega perto do paper.** São 1735 contra 1911, ou 91%; o teste de Welch dá p ≈ 0,66. Com o Minari eram 78%. O dataset pior, com retorno 1422, leva a um resultado médio melhor, e duas sementes superam o próprio dataset (2873 e 2186).
+
+**A variância sobe com o D4RL.** O desvio padrão vai de 139 para 762, e uma semente fica em 597. O Minari, com dados mais homogêneos e de nível mais alto, dá resultados mais estáveis e mais baixos. O D4RL dá resultados mais dispersos e mais próximos da média do paper. A diferença entre os dois datasets não é significativa com 5 sementes (p ≈ 0,5).
+
+**Conclusão.** O D4RL *medium* v2 é o dataset mais provável do paper: os retornos de referência coincidem, e a média do método se aproxima da Tab. 4. A reprodução fica consistente com o paper nos dois baselines. O que resta (variância maior e ausência de resets) depende de parâmetros não publicados.
+
 ## Resumo geral
 
 | Experimento | Pergunta | Resultado |
@@ -280,6 +304,6 @@ Em resumo, a reprodução é consistente com o paper dentro do ruído de 5 semen
 | E2 | Dados offline resolvem exploração difícil? | **Sim, com clareza.** O SAC fica em 0 nas três sementes; com $\mathcal D_{\pi_o}$, as três chegam à bandeira e superam $\pi_o$. Os resets podem destruir esse ganho depois que $\mathcal D_{\pi_o}$ é descartado. |
 | E3 | O que cada componente adiciona sozinho? | **Pouco, por efeito teto.** O resultado limpo é o de C3: resets sem rajada offline são destrutivos, e a rajada anula quase todo o custo. |
 | E4 | O fine-tuning RaE corrige um cenário falho? | **Não nesta escala.** O retorno no cenário falho melhora e a fase final é preservada, mas a taxa de sucesso não sobe e a amostragem simétrica não supera o buffer compartilhado. |
-| Tab. 4 (Hopper) | O método supera o SAC no MuJoCo com dados *medium*? | **A ordem sim, o nível não.** Método 1490 ± 139 contra SAC 1168 ± 721 (paper: 1911 contra 1830). O ganho está na variância entre sementes. Nenhum reset acontece com os parâmetros da Tab. 3. |
+| Tab. 4 (Hopper) | O método supera o SAC no MuJoCo com dados *medium*? | **Sim, dentro do ruído.** Com o D4RL *medium* v2, o método chega a 1735 ± 762 (paper: 1911); com o Minari, 1490 ± 139. O SAC nativo (1168 ± 721) repete a instabilidade do SAC do Stable-Baselines3 (757 e 2711). Nenhum reset acontece com os parâmetros da Tab. 3. |
 
 Os componentes que dependem dos dados de $\pi_o$ (C4 e C3) se reproduzem com nitidez em todos os ambientes. Os componentes que dependem de treino longo e de rede grande (C2, C5 e C7) não se reproduzem nesta escala. É a mesma fronteira apontada no E1: o projeto reduziu justamente o que esses componentes precisam para funcionar.
