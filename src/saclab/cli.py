@@ -64,11 +64,18 @@ def cmd_baseline(args: argparse.Namespace) -> None:
     from saclab.experiments.baselines import get_baseline
 
     fn = get_baseline(args.lib)
+    profile = PROFILES[args.profile]
+    hparams = dict(
+        hidden_sizes=profile["hidden_sizes"],
+        lr=profile["lr"],
+        batch_size=profile["batch_size"],
+        gamma=profile.get("gamma", 0.99),
+    )
     for seed in args.seeds:
         out = Path(args.root) / args.name / f"{args.lib}_sac" / f"seed_{seed}"
         if (out / "done").exists():
             continue
-        fn(args.env, seed, args.steps, out, verbose=True)
+        fn(args.env, seed, args.steps, out, verbose=True, **hparams)
 
 
 def _behavior_return(spec) -> float | None:
@@ -156,6 +163,8 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("baseline", help="SAC de biblioteca de referência")
     common(p)
+    # Sem LayerNorm: as bibliotecas só expõem o SAC padrão (rede, lr, batch e γ do perfil).
+    p.set_defaults(profile="validation")
     p.add_argument("--lib", choices=["sb3", "torchrl"], required=True)
     p.add_argument("--steps", type=int)
     p.add_argument("--name", required=True)

@@ -1,4 +1,4 @@
-"""SAC do Stable-Baselines3 com os mesmos hiperparâmetros do perfil 'validation' (E0)."""
+"""SAC do Stable-Baselines3; os hiperparâmetros vêm de um perfil de `method.presets`."""
 
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ def run_sb3_sac(
     hidden_sizes: tuple[int, ...] = (256, 256),
     lr: float = 3e-4,
     batch_size: int = 256,
+    gamma: float = 0.99,
     verbose: bool = False,
 ) -> RunLogger:
     import torch
@@ -50,6 +51,7 @@ def run_sb3_sac(
             "hidden_sizes": hidden_sizes,
             "lr": lr,
             "batch_size": batch_size,
+            "gamma": gamma,
         }
     )
 
@@ -61,7 +63,7 @@ def run_sb3_sac(
         learning_starts=d["warmup_steps"],
         batch_size=batch_size,
         tau=0.005,
-        gamma=0.99,
+        gamma=gamma,
         train_freq=1,
         gradient_steps=1,
         ent_coef="auto",

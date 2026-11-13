@@ -63,7 +63,8 @@ def dataset_path(
     spec: EnvSpec, phase: int | None, n_episodes: int, root: Path = DATASET_ROOT
 ) -> Path:
     if spec.offline_dataset is not None:
-        return Path(root) / spec.key / f"minari_{spec.offline_dataset.replace('/', '_')}.npz"
+        source, _, name = spec.offline_dataset.rpartition(":")
+        return Path(root) / spec.key / f"{source or 'minari'}_{name.replace('/', '_')}.npz"
     tag = "all" if phase is None else f"phase{phase}"
     return Path(root) / spec.key / f"{tag}_{n_episodes}ep.npz"
 
@@ -83,7 +84,13 @@ def load_or_collect(
     path = dataset_path(spec, phase, n_episodes, root)
     if path.exists():
         return ReplayBuffer.load(path, seed=seed)
-    if spec.offline_dataset is not None:
+    if spec.offline_dataset is not None and spec.offline_dataset.startswith("d4rl:"):
+        from saclab.data.d4rl_dataset import load_d4rl
+
+        buffer, stats = load_d4rl(
+            spec.offline_dataset.removeprefix("d4rl:"), spec.success_threshold, seed
+        )
+    elif spec.offline_dataset is not None:
         from saclab.data.minari_dataset import load_minari
 
         buffer, stats = load_minari(spec.offline_dataset, spec.success_threshold, seed)

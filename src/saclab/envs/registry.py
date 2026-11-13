@@ -26,7 +26,7 @@ class EnvSpec:
     success_threshold: float
     base_kwargs: dict[str, Any] = field(default_factory=dict)
     behavior_policy: Callable[[int], BehaviorPolicy] | None = None
-    # Id Minari de um dataset pronto; tem precedência sobre `behavior_policy` como fonte de D_πo.
+    # Dataset pronto para D_πo: id Minari ou "d4rl:<arquivo>"; tem precedência sobre `behavior_policy`.
     offline_dataset: str | None = None
     curriculum: Curriculum | None = None
     defaults: dict[str, Any] = field(default_factory=dict)
@@ -134,6 +134,23 @@ ENV_SPECS: dict[str, EnvSpec] = {
         gym_id="Hopper-v5",
         success_threshold=1_000.0,
         offline_dataset="mujoco/hopper/medium-v0",
+        defaults=dict(
+            total_steps=100_000,
+            warmup_steps=25_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=100_000,
+            offline_steps=6_400,
+            offline_episodes=0,
+        ),
+    ),
+    # Mesmo protocolo com o D4RL medium v2 original, que o paper cita (retorno 1422 contra 2818 do
+    # Minari). O D4RL foi gerado no Hopper-v3 (mujoco-py); as 11 observações coincidem com o v5.
+    "hopper_d4rl": EnvSpec(
+        key="hopper_d4rl",
+        gym_id="Hopper-v5",
+        success_threshold=1_000.0,
+        offline_dataset="d4rl:hopper_medium-v2",
         defaults=dict(
             total_steps=100_000,
             warmup_steps=25_000,
