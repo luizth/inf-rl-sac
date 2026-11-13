@@ -10,7 +10,7 @@ Plano para reproduzir a linha Humanoid da Tab. 4 (Apêndice G) num servidor Hetz
 | 1 | Registrar o ambiente `humanoid` | agente | pronto | 2026-11-13 |
 | 2 | Buffer offline compacto com `mmap` | agente | pronto | 2026-11-13 |
 | 3 | Torch somente CPU no `uv` | agente | pronto | 2026-11-13 |
-| 4 | Script `scripts/hetzner/run_humanoid.sh` | agente | planejado | — |
+| 4 | Script `scripts/hetzner/run_humanoid.sh` | agente | pronto | 2026-11-13 |
 | 5 | Teste curto do script no container do agente | agente | planejado | — |
 | 6 | Preparar o servidor (pacotes, swap, uv) | usuário | planejado | — |
 | 7 | Deploy key com escrita | usuário | planejado | — |
@@ -192,30 +192,48 @@ Meça o tempo por 1k passos de gradiente e a RAM com `free -m`. Com isso, estime
 
 ## 5. Script de execução
 
-`scripts/hetzner/run_humanoid.sh` tem estes requisitos:
+`scripts/hetzner/run_humanoid.sh` (**implementado**, etapa 4):
 
 - **Variáveis:**
   - `SEEDS`: padrão `0 1 2 3 4`.
   - `VARIANTS`: padrão `sac full`, rodados em fases: SAC primeiro, para que os baselines saiam antes.
   - `WORKERS`: padrão 2.
-  - `TOTAL_STEPS`: vazio usa o padrão de 100k; um valor menor serve para testes, gravando em outro `--name`.
+  - `TOTAL_STEPS`: vazio usa o padrão de 100k. Um valor menor serve para testes: grava em `runs/tab4_humanoid_smoke<N>` e `logs/humanoid_smoke<N>.log`, com aquecimento e intervalo de avaliação de N/4 e 2 episódios por avaliação.
   - `PUSH_BRANCH`: padrão `hetzner/humanoid`.
-- **Ambiente:**
-  - `OMP_NUM_THREADS=1` e `MKL_NUM_THREADS=1`, um processo por vCPU;
-  - `HF_HUB_DISABLE_XET=1`;
-  - `MUJOCO_GL=egl` não é necessário, porque não há renderização.
-- **Execução:** para cada variante, roda
+  - `CODE_BRANCH`: padrão `claude/mujoco-table4`, a base de um branch de resultados novo.
+  - `SYNC_EVERY`: padrão 1800 s.
+- **Ambiente:** `OMP_NUM_THREADS=1` e `MKL_NUM_THREADS=1` (um processo por vCPU), `HF_HUB_DISABLE_XET=1` e `PYTHONUNBUFFERED=1` (progresso no log na hora). `MUJOCO_GL` não é necessário, porque não há renderização.
+- **Execução:** roda `saclab collect --env humanoid` (converte o dataset antes dos workers, se faltar) e, para cada variante,
   ```bash
   uv run saclab ablation --env humanoid --name tab4_humanoid --variants "$V" --profile table3 --seeds $SEEDS --workers "$WORKERS"
   ```
-  com o log em `logs/humanoid.log`.
-- **Retomada:** execuções com `done` são puladas pelo runner. Depois de queda ou reboot, basta rodar o script de novo.
-- **Sincronização:** um laço em segundo plano roda a cada 30 min e uma última vez ao terminar:
-  - `git add -f runs/tab4_humanoid logs/humanoid.log`;
+  com o log em `logs/humanoid.log`. Uma fase com falha não impede a seguinte.
+- **Branch de resultados:** o script faz checkout de um branch local com o nome de `$PUSH_BRANCH`. Se ele não existe, nasce de `origin/$CODE_BRANCH`, nunca do HEAD atual; por isso o `hetzner/humanoid` não herda os resultados do teste curto da etapa 9. Se o branch remoto já existe (clone novo, outra máquina), o histórico dele é incorporado, e o push é sempre fast-forward. Sem rede, segue com as refs locais.
+- **Sincronização:** um laço em segundo plano roda a cada `SYNC_EVERY` e uma última vez ao sair (fim, erro, Ctrl+C ou `kill`):
+  - `git add -f runs/<nome> logs/<log>`;
   - commit com a mensagem `humanoid: <n> execuções concluídas`;
   - `git push origin HEAD:$PUSH_BRANCH`.
-- **Push sem conflito:** o servidor trabalha num branch local próprio e só faz push. Ninguém mais escreve em `hetzner/humanoid`.
-- **Robustez:** `set -euo pipefail`. Uma falha de push não interrompe o treino: tenta de novo no próximo ciclo.
+
+  As mensagens do sync vão para `logs/humanoid.sync.log`, que não é versionado.
+- **Retomada:** execuções com `done` são puladas pelo runner; uma execução interrompida recomeça do zero. Depois de queda ou reboot, basta rodar o script de novo.
+- **Robustez:** `set -euo pipefail`, e o corpo fica numa função `main`, então um `git pull` com o script rodando não altera o que está em execução. Uma falha de push não interrompe o treino: tenta de novo no próximo ciclo. Ctrl+C encerra o script (código 130) e o sync final publica as execuções parciais.
+- **Atualizar o código no servidor** (por exemplo, uma correção vinda do agente), com o script parado:
+  ```bash
+  git pull --no-rebase --no-edit origin claude/mujoco-table4
+  ```
+  Isso deve ser feito no branch de resultados em uso. O `--no-rebase` é necessário porque esse branch diverge do de código.
+
+**Testado no container do agente** com um `origin` local (repositório bare), sem tocar no GitHub:
+
+- fluxo completo `sac` → `full`, com sync periódico e final;
+- retomada num clone novo: incorpora o branch remoto e pula as execuções com `done`;
+- push falhando: o treino segue, com rc 0 e working tree limpo;
+- GitHub fora do ar no início;
+- branch novo nascendo do código, sem os resultados do smoke;
+- Ctrl+C no meio da fase: rc 130, parciais publicados, nenhum processo restante;
+- reexecução de uma execução interrompida.
+
+O `shellcheck` passa sem avisos.
 
 Uso no servidor:
 
@@ -226,6 +244,8 @@ tmux new -s humanoid 'bash scripts/hetzner/run_humanoid.sh'
 ```bash
 tail -f logs/humanoid.log
 ```
+
+Para sair do tmux sem parar o treino, use `Ctrl+B` e depois `D`. Para voltar, `tmux attach -t humanoid`.
 
 **Orçamento estimado** (confirmar na etapa 9): são 10 execuções, 2 em paralelo, em 5 rodadas de cerca de 3–4 h, ou seja, **17–20 h**. Os baselines do SAC saem nas primeiras ~10 h.
 
