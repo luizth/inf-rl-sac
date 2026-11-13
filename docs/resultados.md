@@ -232,6 +232,37 @@ Hipóteses para a divergência, em ordem de plausibilidade:
 
 O mecanismo do paper continua implementado e testado (`method/fine_tuning.py`). O que este experimento não confirma é o ganho no cenário falho nesta escala.
 
+## Tab. 4 — MuJoCo com dados D4RL *medium* (Hopper)
+
+Este experimento corresponde à Tab. 4 do Apêndice G do paper. A configuração segue a Tab. 3 (ADR-19):
+
+- **Ambiente:** `Hopper-v5`, 100k passos de ambiente, 25k ações aleatórias iniciais, 5 sementes.
+- **Dados offline:** Minari `mujoco/hopper/medium-v0`, o sucessor do D4RL *medium*. São 999k transições, com retorno médio de 2818.
+- **Rede:** 4 camadas ocultas de 256 mais a saída (5 camadas, ADR-08). Batches online e offline de 512, lr 5e-4, γ = 0.997.
+- **Variantes:** o SAC usa o mesmo perfil, sem componentes. O método completo usa LayerNorm, amostragem simétrica 50/50 com o dataset e resets a cada 100k passos de gradiente.
+- **Consequência dos parâmetros literais:** 100k − 25k = 75k passos de gradiente, abaixo do intervalo de reset. **Nenhum reset acontece, e o dataset nunca é descartado.** Na prática, o método completo é SAC + dados offline simétricos + LayerNorm.
+
+![Tab. 4 Hopper](figures/tab4_hopper/curves.png)
+
+O escore final é a média das avaliações de 90k, 95k e 100k passos, com 10 episódios cada.
+
+| | Paper (Tab. 4) | Reprodução: média ± dp | IQM [IC 95%] | Escore final por semente (0–4) |
+|---|---|---|---|---|
+| SAC | 1830.02 ± 479.80 | 1167.9 ± 721.4 | 1076.1 [477.5, 1986.4] | 566 / 2178 / 433 / 772 / 1891 |
+| Método | 1911.12 ± 409.40 | 1489.9 ± 139.4 | 1489.4 [1336.0, 1651.3] | 1458 / 1541 / 1275 / 1706 / 1469 |
+
+**A ordem se reproduz, o nível absoluto não.** O método fica acima do SAC, como no paper, e a diferença continua dentro do ruído. Os dois ficam abaixo dos valores do paper: o SAC atinge 64% e o método 78%.
+
+**O ganho do método aparece na variância, não na média.** O desvio padrão entre sementes cai de 721 para 139. O SAC tem uma semente em 2178 e duas abaixo de 600. O método fica entre 1275 e 1706 em todas.
+
+**Nenhum dos dois absorve o desempenho do dataset.** A política *medium* tem retorno 2818, acima dos dois resultados do paper. O pico do método é de 1925 a 2904 por semente, mas a curva oscila e não se estabiliza perto desse nível em 100k passos. No LunarLander (E1) e no MountainCar (E2), o método chegava ao nível de $\pi_o$ cedo.
+
+Hipóteses para o nível abaixo do paper, em ordem de plausibilidade:
+
+1. **O protocolo de avaliação não é o mesmo.** O paper não diz se o ± é desvio padrão ou erro padrão, nem quais avaliações entram no escore. Com apenas a avaliação de 100k, as médias ficam em 1309 ± 1241 (SAC) e 1238 ± 816 (método). Com o máximo por semente, ficam em 1812 e 2364.
+2. **A versão do ambiente é outra.** O Minari usa `Hopper-v5`. O D4RL usa `Hopper-v2`, com outra versão do MuJoCo.
+3. **A interpretação de "5 camadas" pode diferir.** Aqui são 4 camadas ocultas mais a saída (ADR-08). Com 5 camadas ocultas, a rede seria maior.
+
 ## Resumo geral
 
 | Experimento | Pergunta | Resultado |
@@ -241,5 +272,6 @@ O mecanismo do paper continua implementado e testado (`method/fine_tuning.py`). 
 | E2 | Dados offline resolvem exploração difícil? | **Sim, com clareza.** O SAC fica em 0 nas três sementes; com $\mathcal D_{\pi_o}$, as três chegam à bandeira e superam $\pi_o$. Os resets podem destruir esse ganho depois que $\mathcal D_{\pi_o}$ é descartado. |
 | E3 | O que cada componente adiciona sozinho? | **Pouco, por efeito teto.** O resultado limpo é o de C3: resets sem rajada offline são destrutivos, e a rajada anula quase todo o custo. |
 | E4 | O fine-tuning RaE corrige um cenário falho? | **Não nesta escala.** O retorno no cenário falho melhora e a fase final é preservada, mas a taxa de sucesso não sobe e a amostragem simétrica não supera o buffer compartilhado. |
+| Tab. 4 (Hopper) | O método supera o SAC no MuJoCo com dados *medium*? | **A ordem sim, o nível não.** Método 1490 ± 139 contra SAC 1168 ± 721 (paper: 1911 contra 1830). O ganho está na variância entre sementes. Nenhum reset acontece com os parâmetros da Tab. 3. |
 
 Os componentes que dependem dos dados de $\pi_o$ (C4 e C3) se reproduzem com nitidez em todos os ambientes. Os componentes que dependem de treino longo e de rede grande (C2, C5 e C7) não se reproduzem nesta escala. É a mesma fronteira apontada no E1: o projeto reduziu justamente o que esses componentes precisam para funcionar.
