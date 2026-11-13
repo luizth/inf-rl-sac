@@ -1,0 +1,241 @@
+# Handoff — Tab. 4 Humanoid no servidor Hetzner
+
+Plano para reproduzir a linha Humanoid da Tab. 4 (Apêndice G) num servidor Hetzner de 2 vCPU e 4 GB de RAM. É compartilhado entre o usuário, que opera o servidor, e um agente, que prepara o repositório e o script.
+
+**Status:** `planejado` → `iniciado` → `pronto`. Atualize o status e a data da etapa ao mudar.
+
+| # | Etapa | Responsável | Status | Data |
+|---|---|---|---|---|
+| 0 | Validação no Hopper (protocolo, SAC, dataset) | agente | pronto | 2026-11-13 |
+| 1 | Registrar o ambiente `humanoid` | agente | planejado | — |
+| 2 | Buffer offline compacto com `mmap` | agente | planejado | — |
+| 3 | Torch somente CPU no `uv` | agente | planejado | — |
+| 4 | Script `scripts/hetzner/run_humanoid.sh` | agente | planejado | — |
+| 5 | Teste curto do script no container do agente | agente | planejado | — |
+| 6 | Preparar o servidor (pacotes, swap, uv) | usuário | planejado | — |
+| 7 | Deploy key com escrita | usuário | planejado | — |
+| 8 | Clonar, instalar e converter o dataset | usuário | planejado | — |
+| 9 | Teste curto no servidor | usuário | planejado | — |
+| 10 | Execução: SAC, depois método (5 sementes cada) | usuário | planejado | — |
+| 11 | Coleta, gráficos e documentação | agente | planejado | — |
+
+---
+
+## 1. Objetivo
+
+Reproduzir as duas colunas da linha Humanoid da Tab. 4, com 5 sementes cada.
+
+| | Paper (Tab. 4) |
+|---|---|
+| SAC | 2059.02 ± 555.02 |
+| Método | 604.83 ± 48.03 |
+
+O Humanoid é o único ambiente em que o paper reporta o método **abaixo** do SAC. O texto atribui isso a resets com replay ratio alto. Com os parâmetros literais da Tab. 3, porém, nenhum reset acontece em 100k passos (ADR-19). Reproduzir ou não essa inversão é o resultado central.
+
+**Protocolo.** É o mesmo do Hopper, já validado (`docs/resultados.md`, seção Tab. 4):
+
+- `Humanoid-v5`, 100k passos de ambiente, 25k ações aleatórias iniciais;
+- avaliação a cada 5k passos, com 10 episódios determinísticos;
+- perfil `table3`: rede de 4 camadas ocultas de 256 mais a saída, batch 512/512, lr 5e-4, γ = 0.997, buffer de 1e7;
+- variantes `sac` e `full` (SAC + LayerNorm + amostragem 50/50 com D_πo + resets a cada 100k, que não disparam);
+- escore final: média das avaliações de 90k, 95k e 100k.
+
+**Referências de nível para o SAC.** TD7 dá 1997 em 300k e REDQ dá 1633 em 300k. O SAC do paper em 100k (2059) é atípico. O SAC do Hopper teve variância alta (ver o experimento A em `docs/resultados.md`), então espere o mesmo aqui.
+
+**Fora do escopo:** HalfCheetah e Ant, e variações de parâmetros, como o experimento C com 5 camadas ocultas.
+
+## 2. Dataset e adaptações
+
+O paper diz "D4RL medium", mas o D4RL não tem Humanoid. Usamos o sucessor, o Minari `mujoco/humanoid/medium-v0`.
+
+| | Valor |
+|---|---|
+| Transições | 999 153 |
+| Episódios | 1 163 |
+| Observação | 348 dims, float64 (igual ao `Humanoid-v5` padrão) |
+| Ação | 17 dims, em [-0.4, 0.4] |
+| Retorno médio | medir na conversão e registrar aqui |
+
+No Hopper, o D4RL v2 (retorno 1422) aproximou o resultado do paper melhor que o Minari (retorno 2818). Para o Humanoid não há alternativa ao Minari, e essa diferença de dataset é uma fonte de discrepância a citar.
+
+### Problema de memória
+
+O `ReplayBuffer` guarda `obs` e `next_obs` em float32. Para o Humanoid isso dá 999k × 348 × 4 B × 2 = **2,8 GB por processo**. Além disso, o `minari.load_dataset` lê tudo em float64, com pico acima de 3 GB. Com 4 GB de RAM, não cabem 2 processos em paralelo.
+
+### Adaptação: buffer offline compacto (etapa 2)
+
+1. **Conversão única** (`saclab collect --env humanoid`). Grava `datasets/humanoid/` como `.npy` sem compressão:
+   - `obs.npy`: float32, (transições + episódios, 348). Cada episódio guarda as suas `T+1` observações em sequência.
+   - `action.npy`: float32, (N, 17), reescalada para [-1, 1], como o `load_minari` já faz.
+   - `reward.npy` e `terminated.npy`: (N,).
+   - `obs_index.npy`: int64, (N,). Linha de `obs` da transição *i*; a observação seguinte é `obs_index[i] + 1`.
+   - um `.json` com as estatísticas do dataset.
+2. **Leitura** com `np.load(..., mmap_mode="r")`. A classe nova, por exemplo `MmapOfflineBuffer`, expõe a mesma interface de amostragem que o `ReplayBuffer` usa em `data/samplers.py` e `training/context.py`. É somente leitura: D_πo nunca recebe escrita.
+3. **Efeito:** cerca de 1,47 GB em disco. O page cache do sistema é **compartilhado** entre os 2 processos, então a memória total fica em torno de 3 GB (1,5 GB de dataset + 2 × ~0,7 GB de buffer online, rede e simulador).
+4. **Equivalência:** o resultado é numericamente idêntico ao do `ReplayBuffer`, porque são as mesmas transições com a mesma amostragem. Validar com um teste unitário no Hopper: mesmas amostras com a mesma semente.
+
+A conversão roda uma vez no servidor, com swap (etapa 6). Para reduzir o pico, converta episódio por episódio direto para os `.npy` com `np.lib.format.open_memmap`, sem `np.concatenate` de tudo em memória.
+
+## 3. Preparação do repositório (agente)
+
+Branch de trabalho: `claude/mujoco-table4`. Os resultados do servidor vão para `hetzner/humanoid`.
+
+**1. Registro.** Em `src/saclab/envs/registry.py`:
+
+```python
+"humanoid": EnvSpec(
+    key="humanoid",
+    gym_id="Humanoid-v5",
+    success_threshold=5_000.0,          # só para "passos até limiar"; não entra na Tab. 4
+    offline_dataset="mujoco/humanoid/medium-v0",
+    defaults=dict(total_steps=100_000, warmup_steps=25_000, eval_every=5_000,
+                  eval_episodes=10, reset_interval=100_000, offline_steps=6_400,
+                  offline_episodes=0),
+),
+```
+
+**2. Buffer compacto** (seção 2). Em `datasets.py`, o `load_or_collect` usa o formato `.npy`/mmap quando o diretório existir. O Hopper continua no `.npz`.
+
+**3. Torch CPU.** Sem isto, o `uv sync` baixa o torch com CUDA, cerca de 3 GB de wheels NVIDIA. Adicione no `pyproject.toml`:
+
+```toml
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+```
+
+Confirme que o container do agente continua funcionando e atualize o `uv.lock`.
+
+**4. Script.** Crie `scripts/hetzner/run_humanoid.sh` (seção 5). `runs/` está no `.gitignore`, então o push usa `git add -f`.
+
+**5. Teste curto.** Rode `TOTAL_STEPS=3000` (ver o script) no container do agente. Confirme que os arquivos de saída e o push para uma branch de teste funcionam. Depois commit e push em `claude/mujoco-table4`.
+
+## 4. Configuração do servidor (usuário)
+
+Sistema esperado: Ubuntu 24.04, com 2 vCPU, 4 GB de RAM e pelo menos 10 GB de disco livre.
+
+**6. Pacotes e swap:**
+
+```bash
+sudo apt-get update && sudo apt-get install -y git tmux build-essential libgl1 libglfw3
+```
+
+```bash
+sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+```
+
+```bash
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+**7. Deploy key com escrita.** A chave fica só no servidor e não deve ser colada em nenhum chat.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/inf_rl_sac -N "" -C hetzner-inf-rl-sac
+```
+
+```bash
+printf 'Host github-inf\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/inf_rl_sac\n' >> ~/.ssh/config
+```
+
+Cadastre `~/.ssh/inf_rl_sac.pub` em GitHub → `luizth/inf-rl-sac` → Settings → Deploy keys, marcando **Allow write access**.
+
+**8. Clonar, instalar e converter:**
+
+```bash
+git clone -b claude/mujoco-table4 git@github-inf:luizth/inf-rl-sac.git && cd inf-rl-sac
+```
+
+```bash
+uv sync --extra mujoco
+```
+
+```bash
+HF_HUB_DISABLE_XET=1 uv run saclab collect --env humanoid
+```
+
+Confira o `.json` gerado (transições, episódios e retorno médio) e anote o retorno médio na seção 2.
+
+**9. Teste curto no servidor:**
+
+```bash
+TOTAL_STEPS=3000 PUSH_BRANCH=hetzner/smoke bash scripts/hetzner/run_humanoid.sh
+```
+
+Meça o tempo por 1k passos de gradiente e a RAM com `free -m`. Com isso, estime a duração total e anote-a aqui.
+
+## 5. Script de execução
+
+`scripts/hetzner/run_humanoid.sh` tem estes requisitos:
+
+- **Variáveis:**
+  - `SEEDS`: padrão `0 1 2 3 4`.
+  - `VARIANTS`: padrão `sac full`, rodados em fases: SAC primeiro, para que os baselines saiam antes.
+  - `WORKERS`: padrão 2.
+  - `TOTAL_STEPS`: vazio usa o padrão de 100k; um valor menor serve para testes, gravando em outro `--name`.
+  - `PUSH_BRANCH`: padrão `hetzner/humanoid`.
+- **Ambiente:**
+  - `OMP_NUM_THREADS=1` e `MKL_NUM_THREADS=1`, um processo por vCPU;
+  - `HF_HUB_DISABLE_XET=1`;
+  - `MUJOCO_GL=egl` não é necessário, porque não há renderização.
+- **Execução:** para cada variante, roda
+  ```bash
+  uv run saclab ablation --env humanoid --name tab4_humanoid --variants "$V" --profile table3 --seeds $SEEDS --workers "$WORKERS"
+  ```
+  com o log em `logs/humanoid.log`.
+- **Retomada:** execuções com `done` são puladas pelo runner. Depois de queda ou reboot, basta rodar o script de novo.
+- **Sincronização:** um laço em segundo plano roda a cada 30 min e uma última vez ao terminar:
+  - `git add -f runs/tab4_humanoid logs/humanoid.log`;
+  - commit com a mensagem `humanoid: <n> execuções concluídas`;
+  - `git push origin HEAD:$PUSH_BRANCH`.
+- **Push sem conflito:** o servidor trabalha num branch local próprio e só faz push. Ninguém mais escreve em `hetzner/humanoid`.
+- **Robustez:** `set -euo pipefail`. Uma falha de push não interrompe o treino: tenta de novo no próximo ciclo.
+
+Uso no servidor:
+
+```bash
+tmux new -s humanoid 'bash scripts/hetzner/run_humanoid.sh'
+```
+
+```bash
+tail -f logs/humanoid.log
+```
+
+**Orçamento estimado** (confirmar na etapa 9): são 10 execuções, 2 em paralelo, em 5 rodadas de cerca de 3–4 h, ou seja, **17–20 h**. Os baselines do SAC saem nas primeiras ~10 h.
+
+## 6. Coleta e documentação (agente)
+
+11. Ao fim da execução:
+
+```bash
+git fetch origin hetzner/humanoid && git checkout origin/hetzner/humanoid -- runs/tab4_humanoid
+```
+
+```bash
+uv run saclab plot runs/tab4_humanoid --out docs/figures/tab4_humanoid
+```
+
+Depois, adicione a seção "Tab. 4 — Humanoid" em `docs/resultados.md`:
+
+- tabela no mesmo formato do Hopper;
+- comparação com o paper (2059 / 605), com TD7 e REDQ;
+- leitura da inversão SAC × método;
+- uma linha no resumo geral.
+
+## Riscos
+
+| Risco | Mitigação |
+|---|---|
+| Faltar memória na conversão do dataset | Swap de 4 GB e conversão episódio por episódio (seção 2) |
+| Faltar memória com 2 processos | Rodar com `WORKERS=1` (dobra o tempo) |
+| Duração muito maior que a estimada | Medir na etapa 9. Se passar de 30 h, rodar 3 sementes por variante primeiro |
+| Reboot do servidor ou queda do tmux | Retomada por `done`; a perda máxima é a execução em curso |
+| Dataset Minari diferente do usado pelo paper | Registrar o retorno médio e citar como fonte de discrepância |
