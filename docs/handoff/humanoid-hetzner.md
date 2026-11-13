@@ -7,9 +7,9 @@ Plano para reproduzir a linha Humanoid da Tab. 4 (Apêndice G) num servidor Hetz
 | # | Etapa | Responsável | Status | Data |
 |---|---|---|---|---|
 | 0 | Validação no Hopper (protocolo, SAC, dataset) | agente | pronto | 2026-11-13 |
-| 1 | Registrar o ambiente `humanoid` | agente | planejado | — |
-| 2 | Buffer offline compacto com `mmap` | agente | planejado | — |
-| 3 | Torch somente CPU no `uv` | agente | planejado | — |
+| 1 | Registrar o ambiente `humanoid` | agente | pronto | 2026-11-13 |
+| 2 | Buffer offline compacto com `mmap` | agente | pronto | 2026-11-13 |
+| 3 | Torch somente CPU no `uv` | agente | pronto | 2026-11-13 |
 | 4 | Script `scripts/hetzner/run_humanoid.sh` | agente | planejado | — |
 | 5 | Teste curto do script no container do agente | agente | planejado | — |
 | 6 | Preparar o servidor (pacotes, swap, uv) | usuário | planejado | — |
@@ -54,9 +54,11 @@ O paper diz "D4RL medium", mas o D4RL não tem Humanoid. Usamos o sucessor, o Mi
 | Episódios | 1 163 |
 | Observação | 348 dims, float64 (igual ao `Humanoid-v5` padrão) |
 | Ação | 17 dims, em [-0.4, 0.4] |
-| Retorno médio | medir na conversão e registrar aqui |
+| Retorno médio | 7014,5 ± 2242,6 (81,6 % dos episódios ≥ 5000) |
 
 No Hopper, o D4RL v2 (retorno 1422) aproximou o resultado do paper melhor que o Minari (retorno 2818). Para o Humanoid não há alternativa ao Minari, e essa diferença de dataset é uma fonte de discrepância a citar.
+
+O retorno médio do dataset (7014) é mais de 3× o SAC do paper em 100k (2059) e mais de 10× o método (605). Um D_πo tão bom, amostrado em 50 % de cada batch, deveria puxar o método para cima, não para baixo. É uma hipótese a testar: se a inversão da Tab. 4 não aparecer, este dataset (provavelmente diferente do "medium" do paper) é o primeiro suspeito.
 
 ### Problema de memória
 
@@ -74,6 +76,17 @@ O `ReplayBuffer` guarda `obs` e `next_obs` em float32. Para o Humanoid isso dá 
 3. **Efeito:** cerca de 1,47 GB em disco. O page cache do sistema é **compartilhado** entre os 2 processos, então a memória total fica em torno de 3 GB (1,5 GB de dataset + 2 × ~0,7 GB de buffer online, rede e simulador).
 4. **Equivalência:** o resultado é numericamente idêntico ao do `ReplayBuffer`, porque são as mesmas transições com a mesma amostragem. Validar com um teste unitário no Hopper: mesmas amostras com a mesma semente.
 
+**Implementado** (etapa 2): `src/saclab/data/mmap_dataset.py` (`MmapOfflineBuffer` e `write_mmap_dataset`) e `convert_minari_mmap` em `minari_dataset.py`. O formato é escolhido pela flag `offline_mmap=True` do `EnvSpec`; o Hopper continua no `.npz`. A conversão grava num diretório temporário e renomeia no fim, então um processo nunca lê um dataset pela metade. Medido no container do agente:
+
+| | Valor |
+|---|---|
+| Download Minari (`~/.minari`) | 2,8 GB, ~2 min |
+| `datasets/humanoid/` | 1,4 GB (`obs.npy` = 1,39 GB) |
+| Conversão | 5 s; pico de memória anônima 191 MB (+1,5 GB de páginas do arquivo, recuperáveis) |
+| Amostragem | 0,4 ms por `sample(512)`; memória anônima 148 MB, o resto é page cache compartilhado |
+
+Com isso a conversão nem precisa de swap; o swap continua útil como folga para os 2 workers. Testes em `tests/test_mmap_dataset.py`: equivalência com episódios sintéticos (sempre roda) e com o Minari Hopper real (pulado se o dataset não estiver em `~/.minari`), com estatísticas iguais e 20 batches de 512 idênticos.
+
 A conversão roda uma vez no servidor, com swap (etapa 6). Para reduzir o pico, converta episódio por episódio direto para os `.npy` com `np.lib.format.open_memmap`, sem `np.concatenate` de tudo em memória.
 
 ## 3. Preparação do repositório (agente)
@@ -88,6 +101,7 @@ Branch de trabalho: `claude/mujoco-table4`. Os resultados do servidor vão para 
     gym_id="Humanoid-v5",
     success_threshold=5_000.0,          # só para "passos até limiar"; não entra na Tab. 4
     offline_dataset="mujoco/humanoid/medium-v0",
+    offline_mmap=True,                  # D_πo em .npy lidos com mmap (etapa 2)
     defaults=dict(total_steps=100_000, warmup_steps=25_000, eval_every=5_000,
                   eval_episodes=10, reset_interval=100_000, offline_steps=6_400,
                   offline_episodes=0),
@@ -109,6 +123,10 @@ explicit = true
 ```
 
 Confirme que o container do agente continua funcionando e atualize o `uv.lock`.
+
+**Implementado** (etapa 3) com `marker = "sys_platform == 'linux'"`: no macOS o wheel do PyPI já é CPU e o índice da PyTorch não é usado. O `uv.lock` resolve `torch 2.15.0+cpu` no Linux e não tem nenhum pacote `nvidia-*` nem `triton`; a `.venv` fica com 1,3 GB. O índice exige acesso a `download.pytorch.org` e `download-r2.pytorch.org`: os dois foram liberados no ambiente de nuvem do agente. O servidor Hetzner tem internet aberta.
+
+**Medição preliminar** (container do agente, 1 thread): o `full` com perfil `table3` levou ~0,12 s por passo de gradiente, ou seja, ~2,5 h por execução de 100k passos (75k passos de gradiente). O SAC usa batch de 512 em vez de 1024 e deve ser mais rápido. A CPU do Hetzner é outra, então confirme na etapa 9.
 
 **4. Script.** Crie `scripts/hetzner/run_humanoid.sh` (seção 5). `runs/` está no `.gitignore`, então o push usa `git add -f`.
 
@@ -162,7 +180,7 @@ uv sync --extra mujoco
 HF_HUB_DISABLE_XET=1 uv run saclab collect --env humanoid
 ```
 
-Confira o `.json` gerado (transições, episódios e retorno médio) e anote o retorno médio na seção 2.
+Confira o `datasets/humanoid/minari_mujoco_humanoid_medium-v0.json`: 999 153 transições, 1 163 episódios e retorno médio 7014,5 (valor medido pelo agente, seção 2).
 
 **9. Teste curto no servidor:**
 

@@ -5,8 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from saclab.data.replay_buffer import ReplayBuffer
-from saclab.data.samplers import SymmetricSampler, UniformSampler
+from saclab.data.samplers import SymmetricSampler, TransitionSource, UniformSampler
 from saclab.method.hooks import TrainingHook
 
 if TYPE_CHECKING:
@@ -16,14 +15,14 @@ if TYPE_CHECKING:
 class OfflineDataHook(TrainingHook):
     def __init__(
         self,
-        dataset_provider: Callable[[int | None], ReplayBuffer],
+        dataset_provider: Callable[[int | None], TransitionSource],
         offline_batch_size: int,
         drop_after_first_reset: bool = True,
     ):
         self.dataset_provider = dataset_provider
         self.offline_batch_size = offline_batch_size
         self.drop_after_first_reset = drop_after_first_reset
-        self.dataset: ReplayBuffer | None = None
+        self.dataset: TransitionSource | None = None
 
     def on_train_start(self, ctx: TrainingContext) -> None:
         self._activate(ctx)

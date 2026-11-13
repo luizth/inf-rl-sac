@@ -18,6 +18,14 @@ class Sampler(Protocol):
     def sample(self) -> Batch: ...
 
 
+class TransitionSource(Protocol):
+    """O que um sampler precisa de um buffer: `ReplayBuffer` ou `MmapOfflineBuffer`."""
+
+    def __len__(self) -> int: ...
+
+    def sample(self, n: int, device: str | torch.device = "cpu") -> Batch: ...
+
+
 class UniformSampler:
     def __init__(self, buffer: ReplayBuffer, batch_size: int, device: str | torch.device = "cpu"):
         self.buffer = buffer
@@ -38,7 +46,7 @@ class SymmetricSampler:
     def __init__(
         self,
         online: ReplayBuffer,
-        offline: ReplayBuffer,
+        offline: TransitionSource,
         online_batch_size: int,
         offline_batch_size: int,
         device: str | torch.device = "cpu",
