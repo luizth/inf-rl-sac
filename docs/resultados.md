@@ -257,11 +257,19 @@ O escore final é a média das avaliações de 90k, 95k e 100k passos, com 10 ep
 
 **Nenhum dos dois absorve o desempenho do dataset.** A política *medium* tem retorno 2818, acima dos dois resultados do paper. O pico do método é de 1925 a 2904 por semente, mas a curva oscila e não se estabiliza perto desse nível em 100k passos. No LunarLander (E1) e no MountainCar (E2), o método chegava ao nível de $\pi_o$ cedo.
 
-Hipóteses para o nível abaixo do paper, em ordem de plausibilidade:
+### Por que os números diferem do paper
 
-1. **O protocolo de avaliação não é o mesmo.** O paper não diz se o ± é desvio padrão ou erro padrão, nem quais avaliações entram no escore. Com apenas a avaliação de 100k, as médias ficam em 1309 ± 1241 (SAC) e 1238 ± 816 (método). Com o máximo por semente, ficam em 1812 e 2364.
-2. **A versão do ambiente é outra.** O Minari usa `Hopper-v5`. O D4RL usa `Hopper-v2`, com outra versão do MuJoCo.
-3. **A interpretação de "5 camadas" pode diferir.** Aqui são 4 camadas ocultas mais a saída (ADR-08). Com 5 camadas ocultas, a rede seria maior.
+**A diferença não é estatisticamente significativa.** Um teste t de Welch entre a reprodução e a Tab. 4, com 5 sementes de cada lado, dá p ≈ 0,13 para o SAC e p ≈ 0,08 para o método. Com o desvio padrão observado (721 no SAC), o IC 95% da média tem cerca de ±900 de largura. Cinco sementes não separam 1168 de 1830.
+
+**O SAC reproduzido está dentro da literatura.** O apêndice do REDQ (Chen et al., 2021, Tab. 3) reporta SAC com UTD 1 no Hopper com 594 em 62k amostras e 2404 em 125k. Os 1168 em 100k ficam entre os dois. O valor de 1830 do paper também é plausível; a faixa é larga.
+
+**O protocolo da Tab. 4 vem do TD7.** O paper cita Fujimoto et al. (2024b), o artigo do TD7, para o orçamento de 100k. O protocolo do TD7 tem 25k ações aleatórias iniciais, avaliação a cada 5k passos com 10 episódios determinísticos, ambientes Gym v4 e γ = 0,99. As 25k ações aleatórias da Tab. 3 coincidem. No TD7, o ± das tabelas é um IC 95% (1,96σ/√n), não um desvio padrão. O paper não diz qual dos dois usa na Tab. 4.
+
+**Os baselines SAC do paper têm valores atípicos.** O SAC do paper no Humanoid em 100k (2059) supera o SAC do REDQ em 300k (1633) e o do TD7 em 300k (1997). No HalfCheetah, 1401 em 100k fica muito abaixo do esperado; o SAC do TD7 tem 8052 em 300k. Isso sugere que a configuração do paper no MuJoCo não é a que a Tab. 3 descreve, ou que há detalhes não reportados.
+
+**O texto do paper indica resets no MuJoCo, os parâmetros literais não permitem.** A explicação para o Humanoid cita "hard resets e otimização com replay ratio alto" como causa da instabilidade. Com 25k ações aleatórias e RR = 1, só há 75k passos de gradiente, abaixo do intervalo de reset de 100k (ADR-19). A configuração usada no MuJoCo deve ter outro intervalo de reset, outro aquecimento ou outro γ, e o paper não informa.
+
+Em resumo, a reprodução é consistente com o paper dentro do ruído de 5 sementes. Uma comparação mais fina depende de parâmetros do MuJoCo que o paper não publica.
 
 ## Resumo geral
 
