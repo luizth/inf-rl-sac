@@ -1,6 +1,6 @@
 # saclab
 
-Implementação educativa do **Soft Actor-Critic** em PyTorch e reprodução do método sample-efficient de
+Implementação do **Soft Actor-Critic** em PyTorch e reprodução do método sample-efficient de
 
 > Sestini, Bergdahl, Barrette-LaPierre, Fuchs, Chen, Zinno, Jones, Gisslén. *Human-Like Goalkeeping in a Realistic Football Simulation: a Sample-Efficient Reinforcement Learning Approach.* Reinforcement Learning Journal, 2026. [RLJ](https://rlj.cs.umass.edu/2026/papers/Paper148.html) · [arXiv 2510.23216](https://arxiv.org/abs/2510.23216)
 
