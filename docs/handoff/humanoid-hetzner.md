@@ -142,7 +142,7 @@ Sistema esperado: Ubuntu 24.04, com 2 vCPU, 4 GB de RAM e pelo menos 10 GB de di
 sudo apt-get update && sudo apt-get install -y git build-essential libgl1 libglfw3
 ```
 
-As sessões persistentes usam o [herdr](https://herdr.dev), não o `tmux`. Ele é instalado pelo bootstrap do `luizth/research-lab` (`infra/scripts/install-herdr.sh`); confira com `herdr --version`.
+As sessões persistentes usam o [herdr](https://herdr.dev), não o `tmux`. Confira que ele está instalado com `herdr --version`.
 
 ```bash
 sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
