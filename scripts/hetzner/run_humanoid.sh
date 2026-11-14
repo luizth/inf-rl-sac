@@ -5,7 +5,8 @@
 # $PUSH_BRANCH a cada $SYNC_EVERY segundos e ao terminar. Execuções concluídas (`done`) são
 # puladas: depois de uma queda ou reboot, basta rodar de novo.
 #
-#   tmux new -s humanoid 'bash scripts/hetzner/run_humanoid.sh'
+#   herdr --session humanoid                    # sessão persistente; dentro dela:
+#   bash scripts/hetzner/run_humanoid.sh        # sair sem parar: Ctrl+B Q; voltar: herdr session attach humanoid
 #   TOTAL_STEPS=3000 PUSH_BRANCH=hetzner/smoke bash scripts/hetzner/run_humanoid.sh   # teste curto
 #
 # Variáveis: SEEDS, VARIANTS, WORKERS, TOTAL_STEPS, PUSH_BRANCH, CODE_BRANCH, SYNC_EVERY.

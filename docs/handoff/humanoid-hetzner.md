@@ -139,8 +139,10 @@ Sistema esperado: Ubuntu 24.04, com 2 vCPU, 4 GB de RAM e pelo menos 10 GB de di
 **6. Pacotes e swap:**
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git tmux build-essential libgl1 libglfw3
+sudo apt-get update && sudo apt-get install -y git build-essential libgl1 libglfw3
 ```
+
+As sessões persistentes usam o [herdr](https://herdr.dev), não o `tmux`. Ele é instalado pelo bootstrap do `luizth/research-lab` (`infra/scripts/install-herdr.sh`); confira com `herdr --version`.
 
 ```bash
 sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
@@ -238,14 +240,22 @@ O `shellcheck` passa sem avisos.
 Uso no servidor:
 
 ```bash
-tmux new -s humanoid 'bash scripts/hetzner/run_humanoid.sh'
+herdr --session humanoid
 ```
+
+Isso abre a sessão `humanoid` do herdr. No terminal dela, rode:
+
+```bash
+bash scripts/hetzner/run_humanoid.sh
+```
+
+Para acompanhar, abra outro painel (`Ctrl+B` e depois `V`) e rode:
 
 ```bash
 tail -f logs/humanoid.log
 ```
 
-Para sair do tmux sem parar o treino, use `Ctrl+B` e depois `D`. Para voltar, `tmux attach -t humanoid`.
+Para sair sem parar o treino, use `Ctrl+B` e depois `Q`. O servidor do herdr mantém os processos rodando, inclusive se a conexão SSH cair. Para voltar, `herdr session attach humanoid`, e para listar as sessões, `herdr session list`. Num reboot, o herdr restaura só o layout, não os processos: rode o script de novo e as execuções com `done` são puladas.
 
 **Orçamento estimado** (confirmar na etapa 9): são 10 execuções, 2 em paralelo, em 5 rodadas de cerca de 3–4 h, ou seja, **17–20 h**. Os baselines do SAC saem nas primeiras ~10 h.
 
@@ -275,5 +285,5 @@ Depois, adicione a seção "Tab. 4 — Humanoid" em `docs/resultados.md`:
 | Faltar memória na conversão do dataset | Swap de 4 GB e conversão episódio por episódio (seção 2) |
 | Faltar memória com 2 processos | Rodar com `WORKERS=1` (dobra o tempo) |
 | Duração muito maior que a estimada | Medir na etapa 9. Se passar de 30 h, rodar 3 sementes por variante primeiro |
-| Reboot do servidor ou queda do tmux | Retomada por `done`; a perda máxima é a execução em curso |
+| Reboot do servidor ou queda do servidor do herdr | O herdr restaura o layout, mas não os processos: rode o script de novo. Retomada por `done`; a perda máxima é a execução em curso |
 | Dataset Minari diferente do usado pelo paper | Registrar o retorno médio e citar como fonte de discrepância |
