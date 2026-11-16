@@ -9,3 +9,4 @@ datasets/
 *.egg-info/
 logs/
 MUJOCO_LOG.TXT
+backup/
