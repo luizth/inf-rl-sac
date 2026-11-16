@@ -111,7 +111,7 @@ def plot_learning_curves(
                 ax.axvline(float(row["env_step"]), color=color, linestyle=ls, linewidth=1, zorder=0)
     style_axes(ax, "passos de ambiente", ylabel, title)
     _steps_formatter(ax)
-    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    ax.legend(frameon=False, fontsize=8, loc="best")
     return ax
 
 

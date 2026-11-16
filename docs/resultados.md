@@ -295,6 +295,37 @@ Dois experimentos isolam as hipóteses principais, ambos com o perfil `table3` (
 
 **Conclusão.** O D4RL *medium* v2 é o dataset mais provável do paper: os retornos de referência coincidem, e a média do método se aproxima da Tab. 4. A reprodução fica consistente com o paper nos dois baselines. O que resta (variância maior e ausência de resets) depende de parâmetros não publicados.
 
+## Tab. 4 — Humanoid
+
+Mesmo protocolo do Hopper (perfil `table3`, γ = 0,997, 100k passos, 25k ações aleatórias, 5 sementes), com `Humanoid-v5`. O D4RL não tem Humanoid; o dataset é o Minari `mujoco/humanoid/medium-v0`. Ele tem 999k transições, com retorno de 7015 ± 2243, e fica num buffer mapeado em memória (`docs/handoff/humanoid-hetzner.md`). Como no Hopper, nenhum reset acontece: o método é SAC + D_πo simétrico + LayerNorm.
+
+![Tab. 4 Humanoid](figures/tab4_humanoid/curves.png)
+
+| | Paper (Tab. 4) | Reprodução: média ± dp | IQM [IC 95%] | Escore final por semente (0–4) |
+|---|---|---|---|---|
+| SAC | 2059.02 ± 555.02 | 564.8 ± 63.5 | 547.9 [504.2, 642.6] | 511 / 568 / 501 / 680 / 564 |
+| Método | 604.83 ± 48.03 | 549.4 ± 53.9 | 541.4 [495.3, 617.7] | 571 / 531 / 523 / 481 / 641 |
+
+**O método se reproduz; o SAC do paper não.** O método atinge 91% do paper (Welch p ≈ 0,15). O SAC atinge 27% (p ≈ 0,004): é a única diferença significativa nos baselines da Tab. 4 até aqui.
+
+**Não há inversão entre SAC e método.** O paper põe o método muito abaixo do SAC (605 contra 2059). Aqui os dois empatam (p ≈ 0,72), com curvas sobrepostas do começo ao fim. A inversão do paper vem do SAC alto, não de um método ruim.
+
+**Nenhum dos dois aprende a andar em 100k passos.** Um retorno de ~550 corresponde a ficar de pé ~100 passos e cair: nos últimos episódios de treino, a duração média é de 85 a 90 passos. O dataset tem retorno 7015, e o método não absorve nada dele, como já ocorria no Hopper. O pico por semente fica entre 543 e 748 nas duas variantes.
+
+**O SAC do paper é atípico.** Os 2059 em 100k superam o SAC do REDQ (1633) e o do TD7 (1997), ambos em 300k passos. Os 565 obtidos aqui, com um terço desses passos, são compatíveis com essas referências. O valor de 605 do método no paper coincide com o nosso SAC e com o nosso método. Isso sugere que o SAC do paper no Humanoid usou outra configuração, não descrita na Tab. 3.
+
+### Tempo de execução
+
+Rodou neste container (4 vCPU, 4 processos com 1 thread cada), com checkpoints a cada 10k passos. Não houve queda durante a execução, então nenhuma retomada foi necessária.
+
+| | Por execução | 5 sementes (soma) |
+|---|---|---|
+| SAC | 4290–4407 s (≈ 1h12) | 6,0 h |
+| Método | 8779–8875 s (≈ 2h27) | 12,2 h |
+| **Total** | | **18,2 h de CPU; 4h54 de relógio** (00:36 → 05:30 UTC) |
+
+O método custa o dobro do SAC porque cada passo de gradiente usa 512 transições online e mais 512 offline.
+
 ## Resumo geral
 
 | Experimento | Pergunta | Resultado |
@@ -305,5 +336,6 @@ Dois experimentos isolam as hipóteses principais, ambos com o perfil `table3` (
 | E3 | O que cada componente adiciona sozinho? | **Pouco, por efeito teto.** O resultado limpo é o de C3: resets sem rajada offline são destrutivos, e a rajada anula quase todo o custo. |
 | E4 | O fine-tuning RaE corrige um cenário falho? | **Não nesta escala.** O retorno no cenário falho melhora e a fase final é preservada, mas a taxa de sucesso não sobe e a amostragem simétrica não supera o buffer compartilhado. |
 | Tab. 4 (Hopper) | O método supera o SAC no MuJoCo com dados *medium*? | **Sim, dentro do ruído.** Com o D4RL *medium* v2, o método chega a 1735 ± 762 (paper: 1911); com o Minari, 1490 ± 139. O SAC nativo (1168 ± 721) repete a instabilidade do SAC do Stable-Baselines3 (757 e 2711). Nenhum reset acontece com os parâmetros da Tab. 3. |
+| Tab. 4 (Humanoid) | O método fica abaixo do SAC, como no paper? | **Não.** O método reproduz o paper (549 ± 54 contra 605), mas o SAC fica em 565 ± 64, contra 2059 no paper. Os dois empatam e nenhum aprende a andar em 100k passos. O SAC do paper supera o de REDQ e TD7 com 300k passos. |
 
 Os componentes que dependem dos dados de $\pi_o$ (C4 e C3) se reproduzem com nitidez em todos os ambientes. Os componentes que dependem de treino longo e de rede grande (C2, C5 e C7) não se reproduzem nesta escala. É a mesma fronteira apontada no E1: o projeto reduziu justamente o que esses componentes precisam para funcionar.

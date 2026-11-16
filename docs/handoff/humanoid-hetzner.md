@@ -11,13 +11,15 @@ Plano para reproduzir a linha Humanoid da Tab. 4 (Apêndice G) num servidor Hetz
 | 2 | Buffer offline compacto com `mmap` | agente | pronto | 2026-11-13 |
 | 3 | Torch somente CPU no `uv` | agente | pronto | 2026-11-13 |
 | 4 | Script `scripts/hetzner/run_humanoid.sh` | agente | pronto | 2026-11-13 |
-| 5 | Teste curto do script no container do agente | agente | planejado | — |
-| 6 | Preparar o servidor (pacotes, swap, uv) | usuário | planejado | — |
-| 7 | Deploy key com escrita | usuário | planejado | — |
-| 8 | Clonar, instalar e converter o dataset | usuário | planejado | — |
-| 9 | Teste curto no servidor | usuário | planejado | — |
-| 10 | Execução: SAC, depois método (5 sementes cada) | usuário | planejado | — |
-| 11 | Coleta, gráficos e documentação | agente | planejado | — |
+| 5 | Teste curto do script no container do agente | agente | pronto | 2026-11-16 |
+| 6 | Preparar o servidor (pacotes, swap, uv) | usuário | dispensado | 2026-11-16 |
+| 7 | Deploy key com escrita | usuário | dispensado | 2026-11-16 |
+| 8 | Clonar, instalar e converter o dataset | usuário | dispensado | 2026-11-16 |
+| 9 | Teste curto no servidor | usuário | dispensado | 2026-11-16 |
+| 10 | Execução: SAC e método (5 sementes cada) | agente | pronto | 2026-11-16 |
+| 11 | Coleta, gráficos e documentação | agente | pronto | 2026-11-16 |
+
+**2026-11-16:** a execução rodou no container do agente (`scripts/tab4_humanoid.sh`, com checkpoints), e não no Hetzner. Por isso as etapas 6 a 9 foram dispensadas. Os resultados estão em `docs/resultados.md`, seção "Tab. 4 — Humanoid".
 
 ---
 
