@@ -314,6 +314,8 @@ Mesmo protocolo do Hopper (perfil `table3`, γ = 0,997, 100k passos, 25k ações
 
 **O SAC do paper é atípico.** Os 2059 em 100k superam o SAC do REDQ (1633) e o do TD7 (1997), ambos em 300k passos. Os 565 obtidos aqui, com um terço desses passos, são compatíveis com essas referências. O valor de 605 do método no paper coincide com o nosso SAC e com o nosso método. Isso sugere que o SAC do paper no Humanoid usou outra configuração, não descrita na Tab. 3.
 
+**Tentativas de aproximar o SAC do paper.** Uma varredura de γ, aquecimento, replay ratio, hiperparâmetros do SAC padrão e versão do ambiente chega a 694 ± 57 (SAC padrão no `Humanoid-v4`), ainda cerca de 3× abaixo de 2059. Detalhes em [`sac-humanoid.md`](sac-humanoid.md).
+
 ### Tempo de execução
 
 Rodou neste container (4 vCPU, 4 processos com 1 thread cada), com checkpoints a cada 10k passos. Não houve queda durante a execução, então nenhuma retomada foi necessária.
