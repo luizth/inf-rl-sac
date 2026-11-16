@@ -1,0 +1,19 @@
+{
+  "name": "tab4_humanoid",
+  "env_key": "humanoid",
+  "variants": [
+    "full",
+    "sac"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "profile": "table3",
+  "overrides": {
+    "train.checkpoint_every": 10000
+  }
+}
