@@ -260,3 +260,9 @@ Estes pontos não são bugs, ou não foram alterados para não mudar resultados 
 | `tests/__init__.py`, `tests/verification/__init__.py` | Pacotes de teste, para importar `helpers` |
 | `pyproject.toml`, `uv.lock` | `hypothesis` no grupo `dev` |
 | `README.md` | Link para este relatório |
+
+---
+
+## 9. Pontos em aberto
+
+Os resultados E1–E3 em `docs/resultados.md` foram gerados antes da correção do bug das sementes e ainda não foram refeitos (em 16 de novembro de 2026). Se quiser intervalos de confiança confiáveis para as variantes com dados offline, é preciso rodá-los de novo.
