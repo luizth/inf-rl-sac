@@ -77,6 +77,10 @@ def make_run_config(
     )
     if overrides:
         apply_overrides(cfg, overrides)
+        if "method.offline_batch_size" not in overrides:
+            # Amostragem simétrica (C4): o batch offline acompanha o online, a menos que seja
+            # sobrescrito explicitamente. Sem isso, `train.batch_size=512` gerava 512/256.
+            cfg.method.offline_batch_size = cfg.train.batch_size
     return cfg
 
 
