@@ -28,6 +28,7 @@ dev = [
     "jupyterlab>=4",
     "ipykernel>=6",
     "nbconvert>=7",
+    "hypothesis>=6.170.15",
 ]
 
 [build-system]

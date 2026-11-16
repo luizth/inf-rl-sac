@@ -45,6 +45,7 @@ Cada adição é um componente plugável. Uma variante é um conjunto de compone
 - [Arquitetura (C4)](docs/architecture/README.md): especificação do método, contexto, containers, componentes, design das classes, protocolo experimental e decisões (ADRs).
 - [Notebook passo-a-passo](notebooks/01_sac_passo_a_passo.ipynb): o SAC montado peça por peça, os componentes do método e a análise da ablação.
 - [Resultados](docs/resultados.md): resultados dos experimentos E0–E4.
+- [Verificação](docs/verificacao.md): testes de consistência matemática, numérica e de invariantes do SAC e do método, com os bugs encontrados e corrigidos.
 
 ## Ambiente
 
