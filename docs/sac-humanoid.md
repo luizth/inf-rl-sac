@@ -4,6 +4,8 @@ Objetivo: aproximar o SAC padrão (sem o método) do valor da Tab. 4 do paper no
 
 Resultado: nenhuma configuração passou de **694**. A melhor (M6) fica 23% acima da configuração da Tab. 3, mas a diferença para o paper continua em cerca de 3×.
 
+Com 300k passos, o mesmo SAC padrão (M4) passa a média de 2059 em 245k e termina com **2610 ± 504**. O valor do paper corresponde ao nosso SAC com cerca de 2,5× mais passos (seção "Teste com 300k passos").
+
 ## Protocolo
 
 O protocolo é o mesmo da reprodução da Tab. 4 (`docs/resultados.md`, seção "Tab. 4 — Humanoid"):
@@ -84,8 +86,38 @@ Nenhuma configuração do SAC padrão chega perto de 2059 em 100k passos. O valo
 Hipóteses não testáveis com o que o paper informa:
 
 - **Métrica diferente.** O retorno máximo de episódio de treino por semente fica entre 1100 e 1830 em todas as configurações. A média das sementes vai de 1301 na base a 1491 no M4, mais perto de 2059 que o escore final. O pico de avaliação por semente tem média de 658 a 793. Se o paper reporta o máximo de treino, ou o melhor ponto da curva com política estocástica, a diferença diminui. O paper não diz qual métrica usa.
-- **Orçamento maior.** 2059 é o valor que o SAC atinge com cerca de 300k passos.
+- **Orçamento maior.** 2059 é o valor que o SAC atinge com cerca de 300k passos. O teste abaixo confirma: nosso SAC passa de 2059 em média a partir de 245k passos.
 - **Detalhes não reportados.** Normalização de observações, escala de recompensa ou outra versão do ambiente podem estar no código do paper, mas não são descritos.
+
+## Teste com 300k passos
+
+Mesma configuração M4 (SAC padrão, `Humanoid-v5`), com `train.total_steps=300000` e 5 sementes. O escore final é a média das avaliações nos últimos 10% do treino, de 270k a 300k.
+
+![Curva até 300k](figures/sac_humanoid/curves_300k.png)
+
+| Passo | Retorno por semente | Média ± dp |
+|---|---|---|
+| 100k | 537 / 727 / 766 / 572 / 762 | 673 ± 98 |
+| 150k | 759 / 724 / 869 / 1034 / 861 | 849 ± 108 |
+| 200k | 1148 / 972 / 1184 / 1132 / 1263 | 1140 ± 95 |
+| 250k | 1536 / 1722 / 1889 / 4309 / 1140 | 2119 ± 1123 |
+| 300k | 3084 / 3694 / 2614 / 2305 / 4318 | 3203 ± 728 |
+
+| Medida | Valor |
+|---|---|
+| Escore final (270k–300k) | 1901 / 2671 / 3113 / 2184 / 3183 |
+| Média ± dp | **2610,4 ± 503,8** |
+| IQM [IC 95%] | 2656,1 [1995,3; 3159,5] |
+| Escore em 100k (90k–100k) | 646,6 ± 46,4, idêntico ao M4 semente a semente |
+| Primeiro passo com média ≥ 2059 | 245k |
+
+**A implementação do SAC está correta.** Em 300k, o escore fica acima do SAC do REDQ (1633) e do TD7 (1997) no mesmo orçamento. Nossos 2610 contra 2059 do paper não diferem significativamente (p = 0,16).
+
+**Os 2059 do paper equivalem ao nosso SAC com cerca de 250k passos.** O aprendizado da marcha começa depois de 200k: até lá a média cresce devagar (673 em 100k, 1140 em 200k), e depois salta, com variância alta entre sementes. Em 100k nenhuma configuração testada chega perto, porque o Humanoid ainda não anda. A hipótese mais simples para a Tab. 4 é que o SAC do paper foi avaliado com mais passos do que os 100k do protocolo.
+
+**O escore em 100k reproduz o M4 exatamente.** As execuções de 100k e de 300k usam as mesmas sementes e são determinísticas. A retomada por checkpoint (ver abaixo) não alterou as curvas.
+
+**Incidente de memória.** Com 4 workers, as 4 execuções gravaram checkpoint ao mesmo tempo perto de 260k. O checkpoint copia o buffer, cada processo chegou a ~6 GB e o container (15 GB) matou os processos. A retomada do último checkpoint (~250k) com 2 workers terminou sem perda além dos últimos 5–10k passos refeitos.
 
 ## Configuração final
 
@@ -113,6 +145,7 @@ bash scripts/sac_humanoid.sh sac_humanoid_m3_rr4 "0 1" 2 sac.gamma=0.99 train.re
 bash scripts/sac_humanoid.sh sac_humanoid_m4 "0 1 2 3 4" 2 $COMUM
 bash scripts/sac_humanoid.sh sac_humanoid_m5_rr4 "0 1" 2 $COMUM train.replay_ratio=4
 ENV=humanoid_v4 bash scripts/sac_humanoid.sh sac_humanoid_m6_v4 "0 1 2 3 4" 3 $COMUM
+bash scripts/sac_humanoid.sh sac_humanoid_m4_300k "0 1 2 3 4" 2 $COMUM train.total_steps=300000  # 2 workers: com 4, falta memória
 ```
 
 ## Tempo de execução
@@ -120,8 +153,8 @@ ENV=humanoid_v4 bash scripts/sac_humanoid.sh sac_humanoid_m6_v4 "0 1 2 3 4" 3 $C
 | Medida | Valor |
 |---|---|
 | Máquina | 4 vCPUs, 1 thread por execução |
-| Tempo total de CPU | 30,1 CPU-h (soma das execuções) |
-| Tempo de parede | 8 h, de 10:03 a 18:02 UTC de 16/11/2026 |
+| Tempo total de CPU | 30,1 CPU-h na varredura de 100k + 7,6 CPU-h no teste de 300k (5,5k s por execução) |
+| Tempo de parede | 8 h na varredura (10:03–18:02 UTC de 16/11/2026) + 3h25 no teste de 300k (18:50–22:15 UTC) |
 | Maior custo | RR 4 sobre a rede da Tab. 3: 37k s, 34% do total |
 
 As execuções não ficam no git (`runs/` é ignorado), como nas outras tabelas.
