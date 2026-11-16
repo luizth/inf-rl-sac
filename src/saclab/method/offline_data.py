@@ -41,7 +41,24 @@ class OfflineDataHook(TrainingHook):
             )
             ctx.log_event("offline_dropped", f"phase={ctx.phase}")
 
+    def state_dict(self) -> dict:
+        return {"rng": None if self.dataset is None else self.dataset.rng.bit_generator.state}
+
+    def load_state_dict(self, ctx: TrainingContext, state: dict) -> None:
+        if state["rng"] is None:
+            self.dataset = None
+            ctx.sampler = UniformSampler(
+                ctx.online_buffer, ctx.cfg.train.batch_size, ctx.agent.device
+            )
+            return
+        self._install(ctx)
+        self.dataset.rng.bit_generator.state = state["rng"]
+
     def _activate(self, ctx: TrainingContext) -> None:
+        self._install(ctx)
+        ctx.log_event("offline_loaded", f"phase={ctx.phase} transitions={len(self.dataset)}")
+
+    def _install(self, ctx: TrainingContext) -> None:
         self.dataset = self.dataset_provider(ctx.phase)
         ctx.sampler = SymmetricSampler(
             online=ctx.online_buffer,
@@ -50,4 +67,3 @@ class OfflineDataHook(TrainingHook):
             offline_batch_size=self.offline_batch_size,
             device=ctx.agent.device,
         )
-        ctx.log_event("offline_loaded", f"phase={ctx.phase} transitions={len(self.dataset)}")

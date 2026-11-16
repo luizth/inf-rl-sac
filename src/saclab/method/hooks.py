@@ -14,6 +14,16 @@ if TYPE_CHECKING:
 
 
 class TrainingHook:
+    # Hooks com estado fora do TrainingContext precisam de state_dict/load_state_dict para
+    # suportar checkpoint; os que não implementam isso marcam False e o Trainer recusa.
+    supports_checkpoint: bool = True
+
+    def state_dict(self) -> dict:
+        return {}
+
+    def load_state_dict(self, ctx: TrainingContext, state: dict) -> None:
+        """Chamado na retomada no lugar de on_train_start."""
+
     def on_train_start(self, ctx: TrainingContext) -> None:
         pass
 

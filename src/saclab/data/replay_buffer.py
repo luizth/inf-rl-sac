@@ -65,6 +65,26 @@ class ReplayBuffer:
             "terminated": self.terminated[order],
         }
 
+    def state(self) -> dict:
+        """Conteúdo bruto, ponteiro e gerador: retomar daqui reproduz as mesmas amostras."""
+        n = self.size
+        return {
+            **{
+                k: getattr(self, k)[:n].copy()
+                for k in ("obs", "action", "reward", "next_obs", "terminated")
+            },
+            "ptr": self.ptr,
+            "size": self.size,
+            "rng": self.rng.bit_generator.state,
+        }
+
+    def restore(self, state: dict) -> None:
+        n = state["size"]
+        for k in ("obs", "action", "reward", "next_obs", "terminated"):
+            getattr(self, k)[:n] = state[k]
+        self.ptr, self.size = state["ptr"], n
+        self.rng.bit_generator.state = state["rng"]
+
     def save(self, path: str | Path) -> None:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -115,6 +115,21 @@ class SACAgent:
             "log_alpha": self.temperature.log_alpha.detach().clone(),
         }
 
+    def training_state(self) -> dict:
+        """Pesos e momentos dos otimizadores: o necessário para retomar o treino exatamente."""
+        return {
+            **self.state_dict(),
+            "actor_opt": self.actor_opt.state_dict(),
+            "critic_opt": self.critic_opt.state_dict(),
+            "alpha_opt": self.alpha_opt.state_dict(),
+        }
+
+    def load_training_state(self, state: dict) -> None:
+        self.load_state_dict(state)
+        self.actor_opt.load_state_dict(state["actor_opt"])
+        self.critic_opt.load_state_dict(state["critic_opt"])
+        self.alpha_opt.load_state_dict(state["alpha_opt"])
+
     def load_state_dict(self, state: dict) -> None:
         self.actor.load_state_dict(state["actor"])
         self.critic.load_state_dict(state["critic"])
