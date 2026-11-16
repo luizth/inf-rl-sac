@@ -44,6 +44,7 @@ A base é o perfil `table3` com `Humanoid-v5`:
 | **M4** | SAC padrão: rede 2 × 256, lr 3e-4, batch 256, 10k ações aleatórias (M1) | Hiperparâmetros de Haarnoja et al. (2018), que são o "SAC padrão" de REDQ, TD7 e da maior parte da literatura | 5 | 567 / 642 / 704 / 640 / 679 | **646,6 ± 46,4** | 1,8k s |
 | M5 | RR = 4 (M4) | Rede menor torna o RR alto barato. Testa o RR alto de novo, agora sobre o SAC padrão | 2 | 539 / 573 | 556,0 ± 17,3 | 6,8k s |
 | **M6** | `Humanoid-v4` (M4) | O protocolo do TD7, que o paper cita para a Tab. 4, usa os ambientes Gym v4 | 5 | 714 / 647 / 662 / 649 / 797 | **693,8 ± 56,9** | 1,7–1,9k s |
+| M7 | LayerNorm na política e nas redes Q (base) | O paper descreve as redes como "5-layer MLPs, all layers with a size of 256, ReLU activations, and layer normalization". Até aqui o LayerNorm só entrava no método (`full`) | 5 | 608 / 528 / 540 / 466 / 470 | 522,4 ± 52,3 | 4,7k s |
 
 Com 5 sementes:
 
@@ -52,8 +53,9 @@ Com 5 sementes:
 | Base | 547,9 [504,2; 642,6] | — | 0,004 |
 | M4 | 653,9 [591,5; 695,8] | 0,07 | 0,005 |
 | M6 | 675,0 [648,3; 769,1] | **0,02** | 0,005 |
+| M7 | 512,6 [467,1; 585,5] | 0,33 | 0,003 |
 
-Entre M6 e M4, p = 0,24.
+Entre M6 e M4, p = 0,24. M7 fica abaixo de M4 (p = 0,008) e de M6 (p = 0,002).
 
 ![Curvas de aprendizado](figures/sac_humanoid/curves.png)
 
@@ -69,6 +71,8 @@ Entre M6 e M4, p = 0,24.
 
 - **Recompensa:** a do v4 não tem o custo de contato do v5. O custo medido no v5 é de cerca de −0,14 por passo com ações aleatórias. Episódios com retorno de ~700 duram ~140 passos, então isso dá cerca de 20 pontos de retorno.
 - **Observação:** o v4 tem 376 dimensões, das quais 71 são constantes. O v5 tem 348, das quais 37 são constantes. As forças de contato `cfrc_ext` estão nas duas versões.
+
+**O LayerNorm sozinho não melhora o SAC.** M7 dá 522,4 ± 52,3, −42 em relação à base (564,8 ± 63,5; p = 0,33), dentro da variação entre sementes. Também fica perto do método `full` da Tab. 4 (549,4 ± 53,9; p = 0,44), que é SAC + D_πo + LayerNorm. Portanto o LayerNorm não explica nenhuma diferença entre o SAC e o método: base, M7 e `full` ficam todos entre 520 e 565. Com o perfil da Tab. 3, nem o LayerNorm nem os dados offline aproximam o resultado de 2059. M7 também é ~8% mais lento que a base.
 
 **A configuração mais próxima do paper é M6.** Ela segue o SAC padrão e o protocolo do TD7, que o paper cita para a Tab. 4: γ = 0,99, ambientes v4 e avaliação determinística a cada 5k passos. Mesmo assim fica em 694, e a diferença para 2059 é significativa (p = 0,005). Para comparar com o método, que roda no `Humanoid-v5`, a referência adequada é M4: mesmo ambiente, mesma recompensa.
 
@@ -146,6 +150,7 @@ bash scripts/sac_humanoid.sh sac_humanoid_m4 "0 1 2 3 4" 2 $COMUM
 bash scripts/sac_humanoid.sh sac_humanoid_m5_rr4 "0 1" 2 $COMUM train.replay_ratio=4
 ENV=humanoid_v4 bash scripts/sac_humanoid.sh sac_humanoid_m6_v4 "0 1 2 3 4" 3 $COMUM
 bash scripts/sac_humanoid.sh sac_humanoid_m4_300k "0 1 2 3 4" 2 $COMUM train.total_steps=300000  # 2 workers: com 4, falta memória
+bash scripts/sac_humanoid.sh sac_humanoid_m7_ln "0 1 2 3 4" 4 sac.actor_net.layer_norm=true sac.critic_net.layer_norm=true
 ```
 
 ## Tempo de execução
@@ -153,8 +158,8 @@ bash scripts/sac_humanoid.sh sac_humanoid_m4_300k "0 1 2 3 4" 2 $COMUM train.tot
 | Medida | Valor |
 |---|---|
 | Máquina | 4 vCPUs, 1 thread por execução |
-| Tempo total de CPU | 30,1 CPU-h na varredura de 100k + 7,6 CPU-h no teste de 300k (5,5k s por execução) |
-| Tempo de parede | 8 h na varredura (10:03–18:02 UTC de 16/11/2026) + 3h25 no teste de 300k (18:50–22:15 UTC) |
-| Maior custo | RR 4 sobre a rede da Tab. 3: 37k s, 34% do total |
+| Tempo total de CPU | 30,1 CPU-h na varredura de 100k + 7,6 CPU-h no teste de 300k (5,5k s por execução) + 6,5 CPU-h em M7 (4,7k s por execução) = 44,2 CPU-h |
+| Tempo de parede | 8 h na varredura (10:03–18:02 UTC de 16/11/2026) + 3h25 no teste de 300k (18:50–22:15 UTC) + 2h40 em M7 (19:14–21:55 UTC, em outra máquina) |
+| Maior custo | RR 4 sobre a rede da Tab. 3: 37k s, 23% do total |
 
 As execuções não ficam no git (`runs/` é ignorado), como nas outras tabelas.
