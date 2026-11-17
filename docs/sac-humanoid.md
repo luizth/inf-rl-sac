@@ -4,7 +4,7 @@ Objetivo: aproximar o SAC padrão (sem o método) do valor da Tab. 4 do paper no
 
 Resultado: nenhuma configuração passou de **694**. A melhor (M6) fica 23% acima da configuração da Tab. 3, mas a diferença para o paper continua em cerca de 3×.
 
-Com 300k passos, o mesmo SAC padrão (M4) passa a média de 2059 em 245k e termina com **2610 ± 504**. O valor do paper corresponde ao nosso SAC com cerca de 2,5× mais passos (seção "Teste com 300k passos").
+Com 300k passos, o mesmo SAC padrão (M4) passa a média de 2059 em 245k e termina com **2610 ± 504**. O valor do paper corresponde ao nosso SAC com cerca de 2,5× mais passos (seção "Teste com 300k passos"). O SAC da Tab. 3, sem modificações, também passa de 2059 com 300k passos: **2684,7 ± 340,6** (seção "SAC da Tab. 3 em 300k").
 
 ## Ponto de partida: reprodução da Tab. 4
 
@@ -145,6 +145,37 @@ Mesma configuração M4 (SAC padrão, `Humanoid-v5`), com `train.total_steps=300
 
 **Incidente de memória.** Com 4 workers, as 4 execuções gravaram checkpoint ao mesmo tempo perto de 260k. O checkpoint copia o buffer, cada processo chegou a ~6 GB e o container (15 GB) matou os processos. A retomada do último checkpoint (~250k) com 2 workers terminou sem perda além dos últimos 5–10k passos refeitos.
 
+## SAC da Tab. 3 em 300k
+
+Mesma configuração do ponto de partida (perfil `table3`, `Humanoid-v5`, SAC sem componentes do método), agora com `train.total_steps=300000` e 5 sementes. É a base para comparar com o método (`full`) em 300k, em que os hard resets passam a acontecer (em ~125k e ~225k passos). O SAC não tem resets: a lista de componentes do método é vazia.
+
+![SAC da Tab. 3 e M4 até 300k](figures/sac_humanoid/curves_300k_tab3.png)
+
+| Passo | Retorno por semente | Média ± dp | M4 (média ± dp) |
+|---|---|---|---|
+| 100k | 443 / 691 / 563 / 663 / 558 | 584 ± 88 | 673 ± 98 |
+| 150k | 1062 / 1179 / 947 / 368 / 758 | 863 ± 284 | 849 ± 108 |
+| 200k | 1176 / 1095 / 1525 / 389 / 1065 | 1050 ± 369 | 1140 ± 95 |
+| 250k | 2838 / 2750 / 4225 / 1172 / 1503 | 2497 ± 1087 | 2119 ± 1123 |
+| 300k | 2148 / 3870 / 2730 / 2938 / 2883 | 2914 ± 554 | 3203 ± 728 |
+
+| Medida | SAC da Tab. 3 | M4 |
+|---|---|---|
+| Escore final (270k–300k) | 2699 / 2908 / 3155 / 2161 / 2499 | 1901 / 2671 / 3113 / 2184 / 3183 |
+| Média ± dp | **2684,7 ± 340,6** | 2610,4 ± 503,8 |
+| IQM [IC 95%] | 2702,2 [2273,9; 3073,1] | 2656,1 [1995,3; 3159,5] |
+| Escore em 100k (90k–100k) | 564,8 ± 63,5 | 646,6 ± 46,4 |
+| Primeiro passo com média ≥ 2059 | 235k | 245k |
+| p contra o paper (2059) | 0,08 | 0,16 |
+
+**Sem nenhuma modificação, o SAC da Tab. 3 passa os 2059 do paper com 300k passos.** O escore final (2685) fica acima do paper, sem diferença significativa (p = 0,08).
+
+**Em 300k, a configuração deixa de importar.** O SAC da Tab. 3 e o M4 empatam (p = 0,81). A vantagem do M4 em 100k (647 contra 565) some depois de 150k: a configuração da Tab. 3 aprende mais devagar até ~130k e mais rápido entre 200k e 270k. Isso confirma que a diferença entre a reprodução em 100k (565) e o paper (2059) vem do orçamento de passos, não dos hiperparâmetros.
+
+**O escore em 100k reproduz o ponto de partida semente a semente** (511 / 568 / 501 / 680 / 564). A execução é determinística, e a retomada por checkpoint após o reinício do container em ~55k não alterou as curvas.
+
+A comparação com o método (`full`) em 300k roda em outra sessão e entra nesta seção quando terminar.
+
 ## Configuração final
 
 | Uso | Configuração | Escore |
@@ -173,6 +204,7 @@ bash scripts/sac_humanoid.sh sac_humanoid_m5_rr4 "0 1" 2 $COMUM train.replay_rat
 ENV=humanoid_v4 bash scripts/sac_humanoid.sh sac_humanoid_m6_v4 "0 1 2 3 4" 3 $COMUM
 bash scripts/sac_humanoid.sh sac_humanoid_m4_300k "0 1 2 3 4" 2 $COMUM train.total_steps=300000  # 2 workers: com 4, falta memória
 bash scripts/sac_humanoid.sh sac_humanoid_m7_ln "0 1 2 3 4" 4 sac.actor_net.layer_norm=true sac.critic_net.layer_norm=true
+bash scripts/sac_humanoid.sh sac_humanoid_tab3_300k "0 1 2 3 4" 2 train.total_steps=300000
 ```
 
 ## Tempo de execução
@@ -180,8 +212,8 @@ bash scripts/sac_humanoid.sh sac_humanoid_m7_ln "0 1 2 3 4" 4 sac.actor_net.laye
 | Medida | Valor |
 |---|---|
 | Máquina | 4 vCPUs, 1 thread por execução |
-| Tempo total de CPU | 30,1 CPU-h na varredura de 100k + 7,6 CPU-h no teste de 300k (5,5k s por execução) + 6,5 CPU-h em M7 (4,7k s por execução) = 44,2 CPU-h |
-| Tempo de parede | 8 h na varredura (10:03–18:02 UTC de 16/11/2026) + 3h25 no teste de 300k (18:50–22:15 UTC) + 2h40 em M7 (19:14–21:55 UTC, em outra máquina) |
+| Tempo total de CPU | 30,1 CPU-h na varredura de 100k + 7,6 CPU-h no teste de 300k (5,5k s por execução) + 6,5 CPU-h em M7 (4,7k s por execução) + 25,6 CPU-h no SAC da Tab. 3 em 300k (17,5k–19,5k s por execução) = 69,8 CPU-h |
+| Tempo de parede | 8 h na varredura (10:03–18:02 UTC de 16/11/2026) + 3h25 no teste de 300k (18:50–22:15 UTC) + 2h40 em M7 (19:14–21:55 UTC, em outra máquina) + 15h36 no SAC da Tab. 3 em 300k (00:58–16:34 UTC de 17/11, com 2 workers e um reinício do container) |
 | Maior custo | RR 4 sobre a rede da Tab. 3: 37k s, 23% do total |
 
 As execuções não ficam no git (`runs/` é ignorado), como nas outras tabelas.
