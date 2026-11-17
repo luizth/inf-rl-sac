@@ -6,6 +6,28 @@ Resultado: nenhuma configuração passou de **694**. A melhor (M6) fica 23% acim
 
 Com 300k passos, o mesmo SAC padrão (M4) passa a média de 2059 em 245k e termina com **2610 ± 504**. O valor do paper corresponde ao nosso SAC com cerca de 2,5× mais passos (seção "Teste com 300k passos").
 
+## Ponto de partida: reprodução da Tab. 4
+
+Configuração da Tab. 3 do paper (perfil `table3`), usada no SAC e no método, com 5 sementes:
+
+| Item | Valor |
+|---|---|
+| Ambiente | `Humanoid-v5`, 100k passos |
+| Rede (política e duas Q) | MLP 4 × 256 + saída, ReLU; LayerNorm só no método |
+| Otimização | Adam, lr 5e-4 (ator, crítico e α), batch 512, RR 1 |
+| SAC | γ 0,997, τ 0,005, α automático (inicial 1,0), alvo de entropia −dim(A) |
+| Ações aleatórias iniciais | 25k |
+| Método (`full`) | + D_πo Minari `mujoco/humanoid/medium-v0` com amostragem simétrica 512/512, LayerNorm, hard resets a cada 100k passos de gradiente com rajada offline de 6400 passos |
+
+Com 25k ações aleatórias e RR 1, há só 75k passos de gradiente, e nenhum reset acontece. Na prática, o método é SAC + D_πo + LayerNorm.
+
+| | Paper (Tab. 4) | Reprodução | Escores por semente |
+|---|---|---|---|
+| SAC | 2059,02 ± 555,02 | 564,8 ± 63,5 (p = 0,004) | 511 / 568 / 501 / 680 / 564 |
+| Método | 604,83 ± 48,03 | 549,4 ± 53,9 (p = 0,15) | 571 / 531 / 523 / 481 / 641 |
+
+O método se reproduz (91% do paper). O SAC fica em 27% do paper e empata com o método (p = 0,72). Este documento investiga essa diferença do SAC. Detalhes da reprodução em `resultados.md`, seção "Tab. 4 — Humanoid".
+
 ## Protocolo
 
 O protocolo é o mesmo da reprodução da Tab. 4 (`docs/resultados.md`, seção "Tab. 4 — Humanoid"):
