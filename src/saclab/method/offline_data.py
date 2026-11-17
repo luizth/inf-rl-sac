@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+import numpy as np
+
 from saclab.data.samplers import SymmetricSampler, TransitionSource, UniformSampler
 from saclab.method.hooks import TrainingHook
 
@@ -60,6 +62,11 @@ class OfflineDataHook(TrainingHook):
 
     def _install(self, ctx: TrainingContext) -> None:
         self.dataset = self.dataset_provider(ctx.phase)
+        # O conteúdo de D_πo é o mesmo em todas as execuções (semente de coleta fixa), mas a
+        # sequência de índices amostrados precisa depender da semente da execução. Sem isso,
+        # todas as sementes recebiam a mesma metade offline de cada batch (docs/verificacao.md).
+        phase = -1 if ctx.phase is None else ctx.phase
+        self.dataset.rng = np.random.default_rng([ctx.cfg.train.seed, phase + 1])
         ctx.sampler = SymmetricSampler(
             online=ctx.online_buffer,
             offline=self.dataset,

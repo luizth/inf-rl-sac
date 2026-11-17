@@ -1,6 +1,6 @@
 # saclab
 
-Implementação educativa do **Soft Actor-Critic** em PyTorch e reprodução do método sample-efficient de
+Implementação do **Soft Actor-Critic** em PyTorch e reprodução do método sample-efficient de
 
 > Sestini, Bergdahl, Barrette-LaPierre, Fuchs, Chen, Zinno, Jones, Gisslén. *Human-Like Goalkeeping in a Realistic Football Simulation: a Sample-Efficient Reinforcement Learning Approach.* Reinforcement Learning Journal, 2026. [RLJ](https://rlj.cs.umass.edu/2026/papers/Paper148.html) · [arXiv 2510.23216](https://arxiv.org/abs/2510.23216)
 
@@ -45,6 +45,7 @@ Cada adição é um componente plugável. Uma variante é um conjunto de compone
 - [Arquitetura (C4)](docs/architecture/README.md): especificação do método, contexto, containers, componentes, design das classes, protocolo experimental e decisões (ADRs).
 - [Notebook passo-a-passo](notebooks/01_sac_passo_a_passo.ipynb): o SAC montado peça por peça, os componentes do método e a análise da ablação.
 - [Resultados](docs/resultados.md): resultados dos experimentos E0–E4.
+- [Verificação](docs/verificacao.md): testes de consistência matemática, numérica e de invariantes do SAC e do método, com os bugs encontrados e corrigidos.
 
 ## Ambiente
 
