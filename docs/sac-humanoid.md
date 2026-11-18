@@ -4,7 +4,7 @@ Objetivo: aproximar o SAC padrão (sem o método) do valor da Tab. 4 do paper no
 
 Resultado: nenhuma configuração passou de **694**. A melhor (M6) fica 23% acima da configuração da Tab. 3, mas a diferença para o paper continua em cerca de 3×.
 
-Com 300k passos, o mesmo SAC padrão (M4) passa a média de 2059 em 245k e termina com **2610 ± 504**. O valor do paper corresponde ao nosso SAC com cerca de 2,5× mais passos (seção "Teste com 300k passos"). O SAC da Tab. 3, sem modificações, também passa de 2059 com 300k passos: **2684,7 ± 340,6** (seção "SAC da Tab. 3 em 300k").
+Com 300k passos, o mesmo SAC padrão (M4) passa a média de 2059 em 245k e termina com **2610 ± 504**. O valor do paper corresponde ao nosso SAC com cerca de 2,5× mais passos (seção "Teste com 300k passos"). O SAC da Tab. 3, sem modificações, também passa de 2059 com 300k passos: **2684,7 ± 340,6**. O método completo, com os resets acontecendo, termina abaixo: **1859,7 ± 231,6** (p = 0,005; seção "SAC da Tab. 3 em 300k").
 
 ## Ponto de partida: reprodução da Tab. 4
 
@@ -174,7 +174,39 @@ Mesma configuração do ponto de partida (perfil `table3`, `Humanoid-v5`, SAC se
 
 **O escore em 100k reproduz o ponto de partida semente a semente** (511 / 568 / 501 / 680 / 564). A execução é determinística, e a retomada por checkpoint após o reinício do container em ~55k não alterou as curvas.
 
-A comparação com o método (`full`) em 300k roda em outra sessão e entra nesta seção quando terminar.
+### Comparação com o método (`full`) em 300k
+
+O método completo foi rodado em outra sessão com a mesma configuração (perfil `table3`, `Humanoid-v5`, 300k passos, 5 sementes). Com 300k passos, os dois hard resets acontecem, em 125k e 225k passos de ambiente (100k e 200k passos de gradiente), cada um seguido da rajada offline de 6400 passos. O D_πo é descartado no primeiro reset. Resultados completos em [`figures/full_humanoid_tab3_300k/resultados.md`](figures/full_humanoid_tab3_300k/resultados.md).
+
+![SAC e SAC+full até 300k](figures/sac_humanoid/curves_300k_sac_full.png)
+
+| Passo | SAC (média ± dp) | SAC+full (média ± dp) |
+|---|---|---|
+| 100k | 584 ± 88 | 621 ± 138 |
+| 120k (antes do 1º reset) | 511 ± 179 | 756 ± 123 |
+| 130k (depois do 1º reset) | 597 ± 144 | 351 ± 26 |
+| 200k | 1050 ± 369 | 1102 ± 216 |
+| 220k (antes do 2º reset) | 1998 ± 947 | 1336 ± 224 |
+| 230k (depois do 2º reset) | 1466 ± 423 | 300 ± 53 |
+| 250k | 2497 ± 1087 | 623 ± 189 |
+| 300k | 2914 ± 554 | 2100 ± 710 |
+
+| Medida | SAC | SAC+full |
+|---|---|---|
+| Escore final (270k–300k) | 2699 / 2908 / 3155 / 2161 / 2499 | 2253 / 1740 / 1564 / 1946 / 1797 |
+| Média ± dp | **2684,7 ± 340,6** | **1859,7 ± 231,6** |
+| IQM [IC 95%] | 2702,2 [2273,9; 3073,1] | 1827,2 [1622,4; 2150,7] |
+| Escore em 100k (90k–100k) | 564,8 ± 63,5 | 632,3 ± 71,7 |
+| Primeiro passo com média ≥ 2059 | 235k | 290k |
+| Tempo por execução | 17,5k–19,5k s | 24,7k–26,9k s |
+
+**Em 300k, o SAC supera o método** (2685 contra 1860, p = 0,005, Welch). A ordem da Tab. 4 se inverte: em 100k o método empata ou fica à frente do SAC (632 contra 565), em 300k fica 31% abaixo.
+
+**Os resets explicam a diferença.** Até 120k o método está à frente (756 contra 511). Cada reset derruba o retorno para ~100–380, e a rajada offline de 6400 passos não evita a queda. Depois do 1º reset o método leva ~70k passos para voltar ao nível do SAC, e depois do 2º ainda está se recuperando aos 270k, quando começa a janela do escore final. Sem reset no meio, o SAC passa de 2059 em 235k; o método só passa em 290k.
+
+**Em 100k, esta execução do método reproduz o paper:** 632,3 ± 71,7 contra 604,83 ± 48,03. É mais próximo que os 549,4 da reprodução inicial, que foi rodada antes da correção da semente do `OfflineDataHook` (merge com `main`).
+
+**Conclusão.** No Humanoid, com o orçamento em que os resets de fato acontecem, o método completo do paper fica abaixo do SAC sem modificações. Com 300k passos, o SAC chega ao valor que o paper reporta para ele (2059); o método passa dos 605 do paper, mas fica 825 pontos abaixo do SAC no mesmo orçamento.
 
 ## Configuração final
 
@@ -205,6 +237,7 @@ ENV=humanoid_v4 bash scripts/sac_humanoid.sh sac_humanoid_m6_v4 "0 1 2 3 4" 3 $C
 bash scripts/sac_humanoid.sh sac_humanoid_m4_300k "0 1 2 3 4" 2 $COMUM train.total_steps=300000  # 2 workers: com 4, falta memória
 bash scripts/sac_humanoid.sh sac_humanoid_m7_ln "0 1 2 3 4" 4 sac.actor_net.layer_norm=true sac.critic_net.layer_norm=true
 bash scripts/sac_humanoid.sh sac_humanoid_tab3_300k "0 1 2 3 4" 2 train.total_steps=300000
+uv run saclab ablation --env humanoid --name full_humanoid_tab3_300k --variants full --profile table3 --seeds 0 1 2 3 4 --workers 2 --root "$RUNS_ROOT" --set train.checkpoint_every=10000 train.total_steps=300000
 ```
 
 ## Tempo de execução
@@ -212,7 +245,7 @@ bash scripts/sac_humanoid.sh sac_humanoid_tab3_300k "0 1 2 3 4" 2 train.total_st
 | Medida | Valor |
 |---|---|
 | Máquina | 4 vCPUs, 1 thread por execução |
-| Tempo total de CPU | 30,1 CPU-h na varredura de 100k + 7,6 CPU-h no teste de 300k (5,5k s por execução) + 6,5 CPU-h em M7 (4,7k s por execução) + 25,6 CPU-h no SAC da Tab. 3 em 300k (17,5k–19,5k s por execução) = 69,8 CPU-h |
+| Tempo total de CPU | 30,1 CPU-h na varredura de 100k + 7,6 CPU-h no teste de 300k (5,5k s por execução) + 6,5 CPU-h em M7 (4,7k s por execução) + 25,6 CPU-h no SAC da Tab. 3 em 300k (17,5k–19,5k s por execução) + 35,7 CPU-h no método em 300k (outra máquina) = 105,5 CPU-h |
 | Tempo de parede | 8 h na varredura (10:03–18:02 UTC de 16/11/2026) + 3h25 no teste de 300k (18:50–22:15 UTC) + 2h40 em M7 (19:14–21:55 UTC, em outra máquina) + 15h36 no SAC da Tab. 3 em 300k (00:58–16:34 UTC de 17/11, com 2 workers e um reinício do container) |
 | Maior custo | RR 4 sobre a rede da Tab. 3: 37k s, 23% do total |
 
