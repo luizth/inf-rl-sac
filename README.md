@@ -44,13 +44,16 @@ Cada adição é um componente plugável. Uma variante é um conjunto de compone
 
 - [Arquitetura (C4)](docs/architecture/README.md): especificação do método, contexto, containers, componentes, design das classes, protocolo experimental e decisões (ADRs).
 - [Notebook passo-a-passo](notebooks/01_sac_passo_a_passo.ipynb): o SAC montado peça por peça, os componentes do método e a análise da ablação.
-- [Resultados](docs/resultados.md): resultados dos experimentos E0–E4.
+- [Resultados](docs/resultados.md): resultados dos experimentos E0–E4 e da Tab. 4 no MuJoCo (Hopper e Humanoid).
+- [Resultados do Humanoid](docs/resultados-humanoid.md): SAC e SAC+full em 100k e 300k passos contra o paper, tempo de treinamento e índice.
+- [SAC no Humanoid](docs/sac-humanoid.md): investigação da diferença do SAC na Tab. 4 (modificações M1–M7 e testes em 300k).
+- [Figuras](docs/figures/README.md): índice das figuras e curvas por semente.
 - [Verificação](docs/verificacao.md): testes de consistência matemática, numérica e de invariantes do SAC e do método, com os bugs encontrados e corrigidos.
 
 ## Ambiente
 
 ```bash
-uv sync --all-extras     # torch, numpy, gymnasium[box2d,mujoco], matplotlib + SB3/TorchRL + jupyter/pytest
+uv sync --all-extras     # torch, numpy, gymnasium[box2d,mujoco], matplotlib + SB3/TorchRL + Minari + jupyter/pytest
 ```
 
 ```bash
@@ -83,6 +86,16 @@ uv run saclab plot runs/lunarlander_ablation
 ./scripts/reproduce.sh   # todos os experimentos (E0–E4); retoma de onde parou
 ```
 
+Tab. 4 no Humanoid (perfil `table3`; o dataset Minari é baixado na primeira execução):
+
+```bash
+bash scripts/tab4_humanoid.sh   # SAC e SAC+full, 100k passos, 5 sementes
+```
+
+```bash
+bash scripts/sac_humanoid.sh sac_humanoid_tab3_300k "0 1 2 3 4" 2 train.total_steps=300000   # SAC em 300k; 2 workers por causa da memória
+```
+
 API Python:
 
 ```python
@@ -106,6 +119,6 @@ src/saclab/
 ├── experiments/  # executor de ablações, fine-tuning, baselines SB3/TorchRL
 └── analysis/     # métricas (IQM, AUC, speedup) e gráficos
 notebooks/        # passo-a-passo
-docs/             # arquitetura, resultados e texto do paper
-scripts/          # reproduce.sh, gerador do notebook
+docs/             # arquitetura, resultados, figuras e texto do paper
+scripts/          # reproduce.sh, Tab. 4 no Humanoid, gerador do notebook
 ```
