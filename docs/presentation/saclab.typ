@@ -4,7 +4,7 @@
   title: "Why did the method struggle on Humanoid?",
   description: "An investigation of the Humanoid benchmark result reported by Alessandro Sestini et al.",
 )
-#set text(font: ("Open Sans", "New Computer Modern"), size: 23pt, lang: "en")
+#set text(font: ("Open Sans", "New Computer Modern"), size: 21pt, lang: "en")
 #set par(leading: 0.65em)
 #set list(spacing: 0.8em, indent: 4pt, body-indent: 10pt)
 #set page(width: 960pt, height: 540pt, margin: (x: 64pt, top: 50pt, bottom: 57pt))
@@ -27,7 +27,6 @@
 )
 
 #let data-table(columns, headings, row-inset: 9pt, ..values) = {
-  set text(size: 20pt)
   table(
     columns: columns,
     align: (x, _) => if x == 0 { left + horizon } else { right + horizon },
@@ -48,10 +47,10 @@
   #v(27pt)
   #line(length: 58pt, stroke: 2pt + rgb("#A8C8EB"))
   #v(16pt)
-  #block(spacing: 0pt, text(size: 23pt)[
+  #block(spacing: 0pt)[
     A further investigation of the method proposed in \ "Human-Like Goalkeeping in a Realistic Football Simulation: \
     a Sample-Efficient Reinforcement Learning Approach"
-  ])
+  ]
   #v(12pt)
   #text(size: 18pt, weight: "semibold", fill: rgb("#A8C8EB"))[Alessandro Sestini et al. (2026)]
   #v(1fr)
@@ -59,7 +58,6 @@
 
 #slide([Introduction], [Does the paper’s explanation hold?],
   [Sestini et al. (2026), Appendix G and Table 4. saclab Humanoid follow-up.], [
-    #set text(size: 21pt)
     Sestini et al. developed a method to train a football goalkeeper’s positioning policy and evaluated it on four MuJoCo benchmarks.
 
     - On Humanoid at 100k environment steps, plain SAC scored *2,059* and the proposed method scored badly at only *605*. *The authors hypothesize* that hard resets and high replay ratios destabilize learning on Humanoid.
@@ -75,25 +73,41 @@
     - *We investigate* the 100k comparison and extend training to 300k steps. At 100k steps, plain SAC and the full method achieved similar returns in our runs, leaving the gap reported in the paper *unexplained*.
   ])
 
-#slide([Background], [Soft Actor-Critic],
-  [Haarnoja et al. (2018). saclab core and verification report.], [
-    #set text(size: 21pt)
+#slide([Background], [Soft Actor-Critic and the proposed method],
+  [Haarnoja et al. (2018). Sestini et al. (2026), §3.3, Table 3 and Appendix G.], [
+    #set list(spacing: 0.35em)
     SAC trains a stochastic policy to maximize reward while keeping its actions diverse.
 
     $ J(pi) = EE_(tau tilde pi) [ sum_(t=0)^infinity gamma^t (r_t + alpha cal(H)(pi(. | s_t))) ] $
 
-    - *Plain SAC.* A stochastic actor and twin critics learn from online replay. The agent tunes the entropy weight $alpha$ toward a target.
-    - *Proposed method.* Mix offline and online samples 50/50, add LayerNorm, and periodically reset the networks. After each reset, update on stored experience before resuming interaction.
+    - *Plain SAC.* A stochastic actor and twin critics learn from online replay. The agent optimizes the entropy weight $alpha$ toward a target.
+    - *Algorithm modifications in MuJoCo:*
+      - Use expert offline data to accelerate the training.
+      - Sample 50/50 from the external dataset and online replay.
+      - Apply LayerNorm to the actor and critics.
+      - Reinitialize the actor and critics every 100,000 online gradient updates.
+      - Drop the external dataset at the first reset.
+      - Take 6,400 gradient updates on stored experience after each reset.
   ])
 
 #slide([Methodology], [Reproduction protocol],
   [Sestini et al. (2026), Table 3 and Appendix G. saclab Table 3 profile.], [
-    #set text(size: 21pt)
-    - *Implementation.* Compare plain SAC and the full method in the same PyTorch trainer using a shared profile based on Table 3. MuJoCo uses a fixed task.
-    - *Warm-up and updates.* Take 25k random actions, then make one gradient update per environment step.
+    - *Implementation.* Compare plain SAC and the full method using the same configuration profile based on Table 3 from the paper. MuJoCo uses a fixed task (e.g. Humanoid locomotion).
+    - *Warm-up and updates.* Take 25k random actions, then make one online gradient update per environment step.
     - *Full-method resets.* Reset every 100k gradient updates, then take 6,400 replay updates. Drop the external dataset at the first reset.
+  ])
 
-    *At 100k environment steps, we have 75k gradient updates. The first reset falls at 125k environment steps.*
+#slide([Methodology], [When does the first reset happen?],
+  [Sestini et al. (2026), Table 3 and Appendix G. saclab Table 3 profile.], [
+    The reset schedule counts online gradient updates. During the random-action warm-up, the agent only collects transitions.
+
+    #data-table((1.45fr, 0.9fr, 1.1fr), ([Milestone], [Environment steps], [Online gradient updates]),
+      [Random warm-up ends], [25,000], [0],
+      [Paper’s benchmark budget ends], [100,000], [75,000],
+      [First full-method reset], [125,000], [100,000],
+    )
+
+    Following the paper’s reported procedure, *the 100k comparison measures the full method before its first reset.*
   ])
 
 #slide([Experiments], [Benchmarks and offline datasets],
