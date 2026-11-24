@@ -57,20 +57,27 @@
   #v(1fr)
 ]
 
-#slide([Introduction], [The Humanoid result],
-  [Sestini et al. (2026), abstract, Appendix G and Table 4.], [
-    *Can we reproduce the paper’s Humanoid result? How does it change with a larger training budget?*
+#slide([Introduction], [Does the paper’s explanation hold?],
+  [Sestini et al. (2026), Appendix G and Table 4. saclab Humanoid follow-up.], [
+    #set text(size: 21pt)
+    Sestini et al. developed a method to train a football goalkeeper’s positioning policy and evaluated it on four MuJoCo benchmarks.
 
-    #v(14pt)
-    - Sestini et al. developed a sample-efficient training method for a football goalkeeper and evaluated it on four MuJoCo benchmarks.
-    - On Humanoid at 100k environment steps, plain SAC scored *2,059* and the proposed method scored *605*.
-    - saclab reproduces the 100k comparison and extends Humanoid training to 300k steps.
+    - On Humanoid at 100k environment steps, plain SAC scored *2,059* and the proposed method scored badly at only *605*. *The authors hypothesize* that hard resets and high replay ratios destabilize learning on Humanoid.
 
-    #note[The authors hypothesize that resets and periods of higher replay may destabilize learning on Humanoid.]
+    #align(center, block(width: 60%)[
+      #data-table((1.6fr, 1fr), ([Humanoid at 100k steps], [Paper’s mean return]),
+        [Plain SAC], [2,059],
+        [Proposed method], [605],
+        row-inset: 6pt,
+      )
+    ])
+
+    - *We investigate* the 100k comparison and extend training to 300k steps. At 100k steps, plain SAC and the full method achieved similar returns in our runs, leaving the gap reported in the paper *unexplained*.
   ])
 
 #slide([Background], [Soft Actor-Critic],
   [Haarnoja et al. (2018). saclab core and verification report.], [
+    #set text(size: 21pt)
     SAC trains a stochastic policy to maximize reward while keeping its actions diverse.
 
     $ J(pi) = EE_(tau tilde pi) [ sum_(t=0)^infinity gamma^t (r_t + alpha cal(H)(pi(. | s_t))) ] $
@@ -81,6 +88,7 @@
 
 #slide([Methodology], [Reproduction protocol],
   [Sestini et al. (2026), Table 3 and Appendix G. saclab Table 3 profile.], [
+    #set text(size: 21pt)
     - *Implementation.* Compare plain SAC and the full method in the same PyTorch trainer using a shared profile based on Table 3. MuJoCo uses a fixed task.
     - *Warm-up and updates.* Take 25k random actions, then make one gradient update per environment step.
     - *Full-method resets.* Reset every 100k gradient updates, then take 6,400 replay updates. Drop the external dataset at the first reset.
