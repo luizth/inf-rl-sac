@@ -17,6 +17,9 @@ baselines = [
     "torchrl>=0.6",
     "tensordict>=0.6",
 ]
+mujoco = [
+    "minari[hdf5,hf]>=0.5",
+]
 
 [project.scripts]
 saclab = "saclab.cli:main"
@@ -30,6 +33,16 @@ dev = [
     "nbconvert>=7",
     "hypothesis>=6.170.15",
 ]
+
+# Torch somente CPU no Linux: sem isto o `uv sync` baixa ~3 GB de wheels CUDA (nvidia-*),
+# inúteis no container e no servidor Hetzner. No macOS o wheel do PyPI já é CPU.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

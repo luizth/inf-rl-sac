@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 
 
 class CurriculumHook(TrainingHook):
+    supports_checkpoint = False
+
     def __init__(
         self,
         curriculum: Curriculum,

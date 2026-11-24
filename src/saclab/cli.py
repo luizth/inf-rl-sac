@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+from saclab.method.presets import PROFILES
+
 
 def _parse_overrides(items: list[str]) -> dict:
     out = {}
@@ -62,11 +64,18 @@ def cmd_baseline(args: argparse.Namespace) -> None:
     from saclab.experiments.baselines import get_baseline
 
     fn = get_baseline(args.lib)
+    profile = PROFILES[args.profile]
+    hparams = dict(
+        hidden_sizes=profile["hidden_sizes"],
+        lr=profile["lr"],
+        batch_size=profile["batch_size"],
+        gamma=profile.get("gamma", 0.99),
+    )
     for seed in args.seeds:
         out = Path(args.root) / args.name / f"{args.lib}_sac" / f"seed_{seed}"
         if (out / "done").exists():
             continue
-        fn(args.env, seed, args.steps, out, verbose=True)
+        fn(args.env, seed, args.steps, out, verbose=True, **hparams)
 
 
 def _behavior_return(spec) -> float | None:
@@ -128,7 +137,7 @@ def main(argv: list[str] | None = None) -> None:
     def common(p, seeds: bool = True):
         p.add_argument("--env", required=True)
         p.add_argument("--root", default="runs")
-        p.add_argument("--profile", default="method", choices=["method", "paper", "validation"])
+        p.add_argument("--profile", default="method", choices=list(PROFILES))
         p.add_argument("--set", nargs="*", default=[], help="overrides: train.total_steps=5000")
         if seeds:
             p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
@@ -154,6 +163,8 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("baseline", help="SAC de biblioteca de referência")
     common(p)
+    # Sem LayerNorm: as bibliotecas só expõem o SAC padrão (rede, lr, batch e γ do perfil).
+    p.set_defaults(profile="validation")
     p.add_argument("--lib", choices=["sb3", "torchrl"], required=True)
     p.add_argument("--steps", type=int)
     p.add_argument("--name", required=True)

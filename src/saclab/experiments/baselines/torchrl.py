@@ -52,7 +52,9 @@ class _TorchRLPolicy:
             return self.actor(td)["action"].numpy()
 
 
-def build_torchrl_sac(obs_dim: int, act_dim: int, hidden_sizes: tuple[int, ...]):
+def build_torchrl_sac(
+    obs_dim: int, act_dim: int, hidden_sizes: tuple[int, ...], gamma: float = 0.99
+):
     from tensordict.nn import TensorDictModule
     from torch import nn
     from torchrl.modules import (
@@ -100,7 +102,7 @@ def build_torchrl_sac(obs_dim: int, act_dim: int, hidden_sizes: tuple[int, ...])
         delay_qvalue=True,
         action_spec=spec,
     )
-    loss.make_value_estimator(gamma=0.99)
+    loss.make_value_estimator(gamma=gamma)
     updater = SoftUpdate(loss, tau=0.005)
     return actor, loss, updater
 
@@ -133,6 +135,7 @@ def run_torchrl_sac(
     hidden_sizes: tuple[int, ...] = (256, 256),
     lr: float = 3e-4,
     batch_size: int = 256,
+    gamma: float = 0.99,
     verbose: bool = False,
 ) -> RunLogger:
     torch.set_num_threads(1)
@@ -145,7 +148,7 @@ def run_torchrl_sac(
     env.action_space.seed(seed)
     obs_dim, act_dim = env.observation_space.shape[0], env.action_space.shape[0]
 
-    actor, loss_module, updater = build_torchrl_sac(obs_dim, act_dim, hidden_sizes)
+    actor, loss_module, updater = build_torchrl_sac(obs_dim, act_dim, hidden_sizes, gamma)
     params = dict(loss_module.named_parameters())
     groups = {
         "actor": [p for k, p in params.items() if k.startswith("actor_network_params")],
@@ -165,6 +168,7 @@ def run_torchrl_sac(
             "hidden_sizes": hidden_sizes,
             "lr": lr,
             "batch_size": batch_size,
+            "gamma": gamma,
         }
     )
 

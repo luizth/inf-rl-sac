@@ -31,6 +31,8 @@ if TYPE_CHECKING:
 
 
 class ReplayAcrossExperimentsHook(TrainingHook):
+    supports_checkpoint = False
+
     def __init__(self, previous_buffer: ReplayBuffer, symmetric: bool = True):
         self.previous = previous_buffer
         self.symmetric = symmetric

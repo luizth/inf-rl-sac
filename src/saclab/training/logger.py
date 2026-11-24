@@ -55,6 +55,28 @@ class RunLogger:
         if self.verbose:
             print(f"[event] step={row['env_step']:>7} {row['event']} {row.get('detail', '')}")
 
+    def row_counts(self) -> dict[str, int]:
+        return {k: len(v) for k, v in self.rows.items()}
+
+    def restore(self, counts: dict[str, int]) -> None:
+        """Retomada: mantém só as linhas gravadas até o checkpoint e reabre os CSVs para continuar."""
+        if self.out_dir is None:
+            return
+        for stream, n in counts.items():
+            path = self.out_dir / f"{stream}.csv"
+            if not path.exists():
+                continue
+            if n == 0:
+                path.unlink()
+                continue
+            with open(path, newline="") as f:
+                rows = list(csv.DictReader(f))[:n]
+            self.rows[stream] = []
+            self._files.pop(stream, None)
+            self._writers.pop(stream, None)
+            for row in rows:
+                self._write(stream, row)
+
     def mark_done(self, summary: dict[str, Any]) -> None:
         if self.out_dir is not None:
             (self.out_dir / "done").write_text(json.dumps(summary, indent=2))

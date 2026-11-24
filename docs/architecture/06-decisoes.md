@@ -123,3 +123,16 @@ Formato curto: **contexto → decisão → consequência**. Decisões marcadas *
 
 - A execução com `storm` fica em `runs/e4_finetune_storm30k` e não é reportada.
 - A execução com 40k passos fica em `runs/e4_finetune_gale40k` e é reportada como resultado intermediário.
+
+### ADR-19: Reprodução da Tab. 4 (MuJoCo, Apêndice G) *(fidelidade à Tab. 3)*
+
+**Contexto.** O Apêndice G informa só o orçamento (100k amostras), a fonte de $\mathcal D_{\pi_o}$ ("D4RL medium") e a ausência de currículo. Os demais hiperparâmetros não são dados para o MuJoCo. O D4RL original não tem Humanoid; o Minari, seu sucessor, tem `mujoco/<env>/medium-v0` para os quatro ambientes, gerados nos ambientes `-v5` do Gymnasium.
+**Decisão.**
+
+- $\mathcal D_{\pi_o}$ = Minari `mujoco/<env>/medium-v0`, convertido uma vez para `datasets/<env>/minari_*.npz`. As ações são reescaladas para $[-1, 1]$.
+- Perfil `table3`: todos os hiperparâmetros de algoritmo da Tab. 3. Rede de 5 camadas de 256 com LayerNorm (ADR-08), batches online e offline de 512, lr 5e-4, γ = 0,997, 25k ações aleatórias iniciais, reset a cada 100k passos de gradiente, 6.400 passos offline.
+- Não se aplicam: repetição de ação (5), 300 passos por episódio e currículo, que são do futebol. Os episódios do MuJoCo seguem o padrão de 1.000 passos.
+- O SAC de referência usa o mesmo perfil, sem componentes do método (sem LayerNorm), como na ablação (vi).
+- 5 sementes, como no paper.
+
+**Consequência.** Com 25k passos de aquecimento e 100k de orçamento, há 75k passos de gradiente, abaixo do intervalo de reset de 100k. Nenhum reset acontece, e $\mathcal D_{\pi_o}$ nunca é descartado. Na prática, o método completo vira SAC + dados offline simétricos + LayerNorm. Se os autores usaram outro intervalo no MuJoCo, o texto não diz.

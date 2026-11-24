@@ -91,6 +91,26 @@ class ScenarioEnv(gym.Env):
         info["scenario"] = self.current.name
         return obs, reward, terminated, truncated, info
 
+    def rng_state(self) -> dict:
+        """Estado de todos os geradores: sorteio de cenário, ruído de reset e amostragem de ações."""
+        return {
+            "rng": self._rng.bit_generator.state,
+            "envs": {
+                name: {
+                    "env": env.unwrapped.np_random.bit_generator.state,
+                    "action_space": env.action_space.np_random.bit_generator.state,
+                }
+                for name, env in self._envs.items()
+            },
+        }
+
+    def set_rng_state(self, state: dict) -> None:
+        self._rng.bit_generator.state = state["rng"]
+        for name, s in state["envs"].items():
+            env = self._env_for(next(sc for sc in self.scenarios if sc.name == name))
+            env.unwrapped.np_random.bit_generator.state = s["env"]
+            env.action_space.np_random.bit_generator.state = s["action_space"]
+
     def close(self):
         for env in self._envs.values():
             env.close()

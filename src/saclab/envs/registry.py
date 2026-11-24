@@ -26,6 +26,11 @@ class EnvSpec:
     success_threshold: float
     base_kwargs: dict[str, Any] = field(default_factory=dict)
     behavior_policy: Callable[[int], BehaviorPolicy] | None = None
+    # Dataset pronto para D_πo: id Minari ou "d4rl:<arquivo>"; tem precedência sobre `behavior_policy`.
+    offline_dataset: str | None = None
+    # Grava D_πo como `.npy` lidos com mmap (MmapOfflineBuffer), em vez de `.npz` em RAM.
+    # Para datasets grandes: o page cache é compartilhado entre os workers.
+    offline_mmap: bool = False
     curriculum: Curriculum | None = None
     defaults: dict[str, Any] = field(default_factory=dict)
 
@@ -124,18 +129,75 @@ ENV_SPECS: dict[str, EnvSpec] = {
             max_steps_per_phase=33_000,
         ),
     ),
+    # Apêndice G (Tab. 4): 100k amostras, D_πo = Minari "medium", sem currículo.
+    # Hiperparâmetros do método vêm da Tab. 3; os específicos do futebol (repetição de ação,
+    # 300 passos por episódio, currículo) não se aplicam ao MuJoCo (ADR-19).
     "hopper": EnvSpec(
         key="hopper",
         gym_id="Hopper-v5",
         success_threshold=1_000.0,
+        offline_dataset="mujoco/hopper/medium-v0",
         defaults=dict(
             total_steps=100_000,
-            warmup_steps=5_000,
+            warmup_steps=25_000,
             eval_every=5_000,
             eval_episodes=10,
-            reset_interval=25_000,
+            reset_interval=100_000,
             offline_steps=6_400,
-            offline_episodes=100,
+            offline_episodes=0,
+        ),
+    ),
+    # Mesmo protocolo com o D4RL medium v2 original, que o paper cita (retorno 1422 contra 2818 do
+    # Minari). O D4RL foi gerado no Hopper-v3 (mujoco-py); as 11 observações coincidem com o v5.
+    "hopper_d4rl": EnvSpec(
+        key="hopper_d4rl",
+        gym_id="Hopper-v5",
+        success_threshold=1_000.0,
+        offline_dataset="d4rl:hopper_medium-v2",
+        defaults=dict(
+            total_steps=100_000,
+            warmup_steps=25_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=100_000,
+            offline_steps=6_400,
+            offline_episodes=0,
+        ),
+    ),
+    # Tab. 4, linha Humanoid. O D4RL não tem Humanoid: D_πo é o Minari medium (999k transições,
+    # 348 dims). Em float32 no ReplayBuffer seriam 2,8 GB por processo; o mmap divide o dataset
+    # entre os workers (docs/handoff/humanoid-hetzner.md, seção 2).
+    "humanoid": EnvSpec(
+        key="humanoid",
+        gym_id="Humanoid-v5",
+        success_threshold=5_000.0,  # só para "passos até limiar"; não entra na Tab. 4
+        offline_dataset="mujoco/humanoid/medium-v0",
+        offline_mmap=True,
+        defaults=dict(
+            total_steps=100_000,
+            warmup_steps=25_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=100_000,
+            offline_steps=6_400,
+            offline_episodes=0,
+        ),
+    ),
+    # Variante para docs/sac-humanoid.md: o protocolo do TD7, que o paper cita para a Tab. 4, usa os
+    # ambientes Gym v4. No v4 o custo de contato é nulo (cfrc_ext zerado) e a observação tem 376 dims.
+    # Sem D_πo: serve só ao SAC.
+    "humanoid_v4": EnvSpec(
+        key="humanoid_v4",
+        gym_id="Humanoid-v4",
+        success_threshold=5_000.0,
+        defaults=dict(
+            total_steps=100_000,
+            warmup_steps=25_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=100_000,
+            offline_steps=6_400,
+            offline_episodes=0,
         ),
     ),
     "halfcheetah": EnvSpec(

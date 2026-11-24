@@ -47,6 +47,8 @@ class TrainConfig:
     seed: int = 0
     device: str = "cpu"
     save_artifacts: bool = False
+    # Checkpoint a cada N passos de ambiente (0 = desligado), no fim do episódio seguinte.
+    checkpoint_every: int = 0
 
 
 @dataclass
