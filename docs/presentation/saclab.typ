@@ -121,6 +121,22 @@
     #note[Three seeds per Pendulum baseline and five per variant in the main MuJoCo comparisons. MuJoCo final scores average evaluations over the final 10% of the budget. Hopper scores varied widely across seeds.]
   ])
 
+#slide([Experiments], [Humanoid hyperparameters and variants],
+  [Sestini et al. (2026), Table 3. saclab Humanoid profile and configuration checks.], [
+    We compare both variants on Humanoid-v5 at 100k and 300k steps.
+
+    #data-table((1fr, 1.6fr), ([Shared setting (Paper’s Table 3)], [Value]),
+      [Actor and critic networks], [4 hidden layers × 256 units],
+      [Discount and optimizer], [0.997, Adam with learning rate 0.0005],
+      [Online replay batch], [512 transitions],
+      [Warm-up and replay ratio], [25k random steps, then 1 online update per step],
+      row-inset: 6pt,
+    )
+
+    - *Full method.* Use LayerNorm. Add 512 Minari samples per batch until the first reset. Every 100k online updates, reset and run 6,400 replay updates.
+    - *100k SAC checks.* Vary discount, warm-up, replay ratio, network depth, batch size, learning rate, environment version, and LayerNorm.
+  ])
+
 #slide([Results], [Humanoid at 100k steps],
   [saclab Humanoid follow-up. Sestini et al. (2026), Table 4.], [
     #data-table((1.6fr, 1.1fr, 1.05fr), ([Variant], [saclab mean ± SD], [Paper, as reported]),
