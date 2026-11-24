@@ -200,13 +200,20 @@ O método completo foi rodado em outra sessão com a mesma configuração (perfi
 | Primeiro passo com média ≥ 2059 | 235k | 290k |
 | Tempo por execução | 17,5k–19,5k s | 24,7k–26,9k s |
 
-**Em 300k, o SAC supera o método** (2685 contra 1860, p = 0,005, Welch). A ordem da Tab. 4 se inverte: em 100k o método empata ou fica à frente do SAC (632 contra 565), em 300k fica 31% abaixo.
+**Em 300k, o SAC supera o método** (2685 contra 1860, p = 0,005, Welch): o método fica 31% abaixo, e os intervalos do IQM não se sobrepõem. Em 100k os dois empatam: o método tem +67 (632 contra 565), mas a diferença não é significativa (p = 0,20).
 
-**Os resets explicam a diferença.** Até 120k o método está à frente (756 contra 511). Cada reset derruba o retorno para ~100–380, e a rajada offline de 6400 passos não evita a queda. Depois do 1º reset o método leva ~70k passos para voltar ao nível do SAC, e depois do 2º ainda está se recuperando aos 270k, quando começa a janela do escore final. Sem reset no meio, o SAC passa de 2059 em 235k; o método só passa em 290k.
+**Os resets explicam a diferença.** Até 120k o método está à frente (756 contra 511). Cada reset derruba o retorno para ~100–380, e a rajada offline de 6400 passos não evita a queda. Depois do 1º reset o método leva ~70k passos para voltar ao nível do SAC. O 2º reset, em 225k, cai justamente na fase em que o SAC sobe de ~1000 para ~2500, e o método ainda está se recuperando aos 270k, quando começa a janela do escore final. Sem reset no meio, o SAC passa de 2059 em 235k; o método só passa em 290k.
+
+**Depois do 1º reset, o método não usa mais dados offline.** O D_πo é descartado no primeiro reset, então de 125k em diante o método é SAC + LayerNorm + resets. O LayerNorm sozinho não muda o SAC em 100k (M7: 522,4 contra 564,8; p = 0,33).
 
 **Em 100k, esta execução do método reproduz o paper:** 632,3 ± 71,7 contra 604,83 ± 48,03. É mais próximo que os 549,4 da reprodução inicial, que foi rodada antes da correção da semente do `OfflineDataHook` (merge com `main`).
 
 **Conclusão.** No Humanoid, com o orçamento em que os resets de fato acontecem, o método completo do paper fica abaixo do SAC sem modificações. Com 300k passos, o SAC chega ao valor que o paper reporta para ele (2059); o método passa dos 605 do paper, mas fica 825 pontos abaixo do SAC no mesmo orçamento.
+
+**Ressalvas.**
+
+- **O resultado depende do orçamento.** Em 300k a curva do método ainda sobe forte (2100 ± 710 em 300k), só 75k passos depois do 2º reset. Com mais passos depois do último reset, a diferença pode diminuir. Estes dados não dizem nada sobre orçamentos maiores.
+- **Só uma configuração de reset foi testada:** intervalo de 100k passos de gradiente e rajada offline de 6400 passos, da Tab. 3, com o D_πo descartado no 1º reset. Outros intervalos e a rajada sem descartar o D_πo não foram testados.
 
 ## Configuração final
 
@@ -245,8 +252,8 @@ uv run saclab ablation --env humanoid --name full_humanoid_tab3_300k --variants 
 | Medida | Valor |
 |---|---|
 | Máquina | 4 vCPUs, 1 thread por execução |
-| Tempo total de CPU | 30,1 CPU-h na varredura de 100k + 7,6 CPU-h no teste de 300k (5,5k s por execução) + 6,5 CPU-h em M7 (4,7k s por execução) + 25,6 CPU-h no SAC da Tab. 3 em 300k (17,5k–19,5k s por execução) + 35,7 CPU-h no método em 300k (outra máquina) = 105,5 CPU-h |
-| Tempo de parede | 8 h na varredura (10:03–18:02 UTC de 16/11/2026) + 3h25 no teste de 300k (18:50–22:15 UTC) + 2h40 em M7 (19:14–21:55 UTC, em outra máquina) + 15h36 no SAC da Tab. 3 em 300k (00:58–16:34 UTC de 17/11, com 2 workers e um reinício do container) |
+| Tempo total de CPU | 30,1 CPU-h na varredura de 100k + 7,6 CPU-h no teste de 300k (5,5k s por execução) + 6,5 CPU-h em M7 (4,7k s por execução) + 25,6 CPU-h no SAC da Tab. 3 em 300k (17,5k–19,5k s por execução) + 35,7 CPU-h no método em 300k (24,7k–26,9k s por execução, em outra máquina) = 105,5 CPU-h |
+| Tempo de parede | 8 h na varredura (10:03–18:02 UTC de 16/11/2026) + 3h25 no teste de 300k (18:50–22:15 UTC) + 2h40 em M7 (19:14–21:55 UTC, em outra máquina) + 15h36 no SAC da Tab. 3 em 300k (00:58–16:34 UTC de 17/11, com 2 workers e um reinício do container) + 21h20 no método em 300k (01:00–22:19 UTC de 17/11, com 2 workers, em outra máquina) |
 | Maior custo | RR 4 sobre a rede da Tab. 3: 37k s, 23% do total |
 
 As execuções não ficam no git (`runs/` é ignorado), como nas outras tabelas.
