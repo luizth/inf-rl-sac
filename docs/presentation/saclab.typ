@@ -80,7 +80,8 @@
 
     $ J(pi) = EE_(tau tilde pi) [ sum_(t=0)^infinity gamma^t (r_t + alpha cal(H)(pi(. | s_t))) ] $
 
-    - *Plain SAC.* A stochastic actor and twin critics learn from online replay. The agent optimizes the entropy weight $alpha$ toward a target.
+    - A stochastic actor and two critics learn from online replay and an entropy weight $alpha$.
+    \
     - *Algorithm modifications in MuJoCo:*
       - Use expert offline data to accelerate the training.
       - Sample 50/50 from the external dataset and online replay.
@@ -111,37 +112,13 @@
   ])
 
 #slide([Experiments], [Benchmarks and offline datasets],
-  [Sestini et al. (2026), Appendix G. saclab environment registry and results.], [
-    Appendix G reports using D4RL _medium_ data for MuJoCo.
+  [Sestini et al. (2026), Appendix G and Table 4. saclab Pendulum and Hopper results.], [
 
-    - *Pendulum, 20k steps.* Validate plain SAC against two library implementations.
-    - *Hopper, 100k steps.* Use D4RL _medium-v2_ to follow the paper’s reported dataset choice.
-    - *Humanoid, 100k and 300k steps.* Use Minari’s #raw("mujoco/humanoid/medium-v0") because the D4RL catalog lacks a Humanoid dataset.
+    - *Pendulum, 20k steps.* Validated plain SAC against two library implementations. Ours scored *−125*, close to Stable-Baselines3 (*−127*) and TorchRL (*−128*).
+    - *Hopper, 100k steps.* Used D4RL _medium-v2_ to follow the paper’s reported dataset choice. The full method had a higher mean return than plain SAC in our runs (*1,735~±~762* and *1,168~±~721*) and in the paper (*1,911~±~409* and *1,830~±~480*, as reported). In both cases the full method performed better than SAC in this environment. However, SAC had a lower score in our experiments.
+    - *Humanoid, 100k and 300k steps.* Used Minari’s _medium-v0_ (instead of D4RL _medium_) because the D4RL catalog does not have a Humanoid dataset.
 
-    #note[Three seeds per Pendulum baseline and five per variant in the main MuJoCo comparisons. MuJoCo final scores average evaluations over the final 10% of the budget.]
-  ])
-
-#slide([Results / E0], [SAC validation on Pendulum],
-  [saclab results, E0. Pendulum-v1, 20k environment steps, three seeds.], [
-    #data-table((1.65fr, 0.8fr, 1.1fr), ([Implementation], [Final IQM return], [95% bootstrap CI]),
-      [saclab], [−125.0], [[−137.5, −116.1]],
-      [Stable-Baselines3], [−126.6], [[−138.1, −116.9]],
-      [TorchRL], [−127.6], [[−136.4, −119.8]],
-    )
-
-    All three implementations reach similar returns on Pendulum. Their learning curves overlap after about 9k environment steps.
-
-    #note[IQM is the interquartile mean. Stable-Baselines3 checks the full training loop. TorchRL checks the loss and target updates within the saclab loop.]
-  ])
-
-#slide([Results], [Hopper at 100k steps],
-  [saclab Hopper results. Sestini et al. (2026), Table 4.], [
-    #data-table((1.6fr, 1.1fr, 1.05fr), ([Variant], [saclab mean ± SD], [Paper, as reported]),
-      [Plain SAC], [1,168 ± 721], [1,830 ± 480],
-      [Full method (D4RL)], [1,735 ± 762], [1,911 ± 409],
-    )
-
-    Both studies report a higher mean return for the full method. The five-seed reproduction shows wide variation across runs.
+    #note[Three seeds per Pendulum baseline and five per variant in the main MuJoCo comparisons. MuJoCo final scores average evaluations over the final 10% of the budget. Hopper scores varied widely across seeds.]
   ])
 
 #slide([Results], [Humanoid at 100k steps],
