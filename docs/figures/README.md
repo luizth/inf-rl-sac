@@ -1,5 +1,7 @@
 # Índice das figuras
 
+Resumo dos resultados do Humanoid (SAC e SAC+full em 100k e 300k contra o paper): [`../resultados-humanoid.md`](../resultados-humanoid.md).
+
 e0/
 Validação do SAC nativo contra SB3 e TorchRL no Pendulum, 20k passos.
 
