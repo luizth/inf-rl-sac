@@ -200,6 +200,21 @@ ENV_SPECS: dict[str, EnvSpec] = {
             offline_episodes=0,
         ),
     ),
+    # Protocolo do TD7 no Hopper (ambientes Gym v4). Sem D_πo: serve só ao SAC.
+    "hopper_v4": EnvSpec(
+        key="hopper_v4",
+        gym_id="Hopper-v4",
+        success_threshold=1_000.0,
+        defaults=dict(
+            total_steps=100_000,
+            warmup_steps=25_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=100_000,
+            offline_steps=6_400,
+            offline_episodes=0,
+        ),
+    ),
     "halfcheetah": EnvSpec(
         key="halfcheetah",
         gym_id="HalfCheetah-v5",
