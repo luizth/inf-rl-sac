@@ -1,5 +1,5 @@
 // Build from the repository root with:
-// typst compile docs/presentation/saclab.typ
+// typst compile --root docs docs/presentation/saclab.typ
 #set document(
   title: "Why did the method struggle on Humanoid?",
   description: "An investigation of the Humanoid benchmark result reported by Alessandro Sestini et al.",
@@ -35,6 +35,71 @@
     table.header(..headings.map(heading => text(size: 17pt, weight: "bold", heading))),
     ..values.pos(),
   )
+}
+
+#let humanoid-learning-curves() = {
+  let sac = rgb("#2569AD")
+  let full = rgb("#BE531E")
+  let paper-sac = (paint: luma(70), thickness: 1.2pt, dash: "dashed")
+  let paper-full = (paint: luma(70), thickness: 1.2pt, dash: "dotted")
+  let reset-stroke = (paint: luma(115), thickness: 1pt, dash: "dashed")
+  let series = (
+    (sac, rgb("#2569AD25"), csv("../figures/sac_humanoid_tab3_300k/eval_por_semente.csv")),
+    (full, rgb("#BE531E25"), csv("../figures/full_humanoid_tab3_300k/eval_por_semente.csv")),
+  ).map(((color, band, rows)) => (color, band, rows.slice(1).map(row => {
+    let returns = row.slice(1).map(float)
+    let mean = returns.sum() / returns.len()
+    let variance = returns.map(value => (value - mean) * (value - mean)).sum() / returns.len()
+    (int(row.first()), mean, calc.sqrt(variance))
+  })))
+
+  let plot-width = 754pt
+  let plot-height = 223pt
+  let x(step) = 56pt + step / 300000 * plot-width
+  let y(score) = 25pt + (1 - score / 4200) * plot-height
+  let point(step, score) = (x(step), y(score))
+  let chart-label(body) = text(size: 14pt, fill: luma(65), body)
+  let legend(body, stroke) = grid(
+    columns: (22pt, auto), column-gutter: 7pt, align: left + horizon,
+    line(length: 22pt, stroke: stroke), chart-label(body),
+  )
+
+  grid(
+    columns: (auto, auto, auto, auto), column-gutter: 24pt,
+    legend([Plain SAC], 2.2pt + sac),
+    legend([Full method], 2.2pt + full),
+    legend([Paper’s SAC at 100k (2,059)], paper-sac),
+    legend([Paper’s full method at 100k (605)], paper-full),
+  )
+  v(13pt)
+  block(width: 100%, height: 286pt, spacing: 0pt, {
+    for score in (0, 1000, 2000, 3000, 4000) {
+      place(top + left, dx: x(0), dy: y(score), line(length: plot-width, stroke: 0.6pt + luma(220)))
+      place(top + left, dy: y(score) - 8pt, box(width: 46pt, align(right, chart-label(str(score)))))
+    }
+    for (_, band, runs) in series {
+      let upper = runs.map(((step, mean, sd)) => point(step, mean + sd))
+      let lower = runs.rev().map(((step, mean, sd)) => point(step, mean - sd))
+      place(top + left, polygon(..upper, ..lower, fill: band, stroke: none))
+    }
+    for (score, stroke) in ((2059.02, paper-sac), (604.83, paper-full)) {
+      place(top + left, dx: x(0), dy: y(score), line(length: plot-width, stroke: stroke))
+    }
+    for step in (125000, 225000) {
+      place(top + left, dx: x(step), dy: y(4200), line(end: (0pt, plot-height), stroke: reset-stroke))
+      place(top + left, dx: x(step) + 5pt, dy: 8pt, chart-label[Reset at #(step / 1000)k])
+    }
+    for (color, _, runs) in series {
+      let points = runs.map(((step, mean, _)) => point(step, mean))
+      place(top + left, curve(curve.move(points.first()), ..points.slice(1).map(curve.line), stroke: 2.2pt + color))
+    }
+    for step in (0, 50000, 100000, 150000, 200000, 250000, 300000) {
+      let tick = if step == 0 { [0] } else { [#(step / 1000)k] }
+      place(top + left, dx: x(step) - 21pt, dy: y(0) + 5pt, box(width: 42pt, align(center, chart-label(tick))))
+    }
+    place(top + left, dx: x(0), chart-label[Evaluation return])
+    place(top + left, dx: x(0), dy: y(0) + 24pt, box(width: plot-width, align(center, chart-label[Environment steps])))
+  })
 }
 
 #page(fill: rgb("#11243D"))[
@@ -116,7 +181,7 @@
 
     - *Pendulum, 20k steps.* Validated plain SAC against two library implementations. Ours scored *−125*, close to Stable-Baselines3 (*−127*) and TorchRL (*−128*).
     - *Hopper, 100k steps.* Used D4RL _medium-v2_ to follow the paper’s reported dataset choice. The full method had a higher mean return than plain SAC in our runs (*1,735~±~762* and *1,168~±~721*) and in the paper (*1,911~±~409* and *1,830~±~480*, as reported). In both cases the full method performed better than SAC in this environment. However, SAC had a lower score in our experiments.
-    - *Humanoid, 100k and 300k steps.* Used Minari’s _medium-v0_ (instead of D4RL _medium_) because the D4RL catalog does not have a Humanoid dataset.
+    - *Humanoid, 100k and 300k steps.* Used Minari’s _medium-v0_ (instead of D4RL _medium_) (*7,014.5~±~2,242.6*) because the D4RL catalog does not have a Humanoid dataset.
 
     #note[Three seeds per Pendulum baseline and five per variant in the main MuJoCo comparisons. MuJoCo final scores average evaluations over the final 10% of the budget. Hopper scores varied widely across seeds.]
   ])
@@ -144,26 +209,9 @@
       [Full method (Minari)], [632 ± 72], [605 ± 48],
     )
 
-    The full method’s score is close to the paper’s. The main discrepancy is plain SAC, which reaches about 27% of the reported score.
+    The full method scored close to the paper’s reported return before its first scheduled reset. Plain SAC reached about 27% of the paper’s baseline.
 
     #note[The full-method score uses evaluations from 90k through 100k in the corrected 300k runs.]
-  ])
-
-#slide([Investigation], [Humanoid SAC settings at 100k],
-  [saclab Humanoid follow-up, configuration checks.], [
-    #data-table((2.25fr, 0.5fr, 1.35fr), ([SAC configuration], [Seeds], [Final return, mean ± SD]),
-      [Table 3 baseline], [5], [565 ± 64],
-      [Discount 0.99 (M1)], [2], [573 ± 35],
-      [M1 with 10k warm-up steps], [2], [569 ± 11],
-      [M1 with replay ratio 2 or 4], [2 each], [569 ± 108 / 450 ± 12],
-      [Standard SAC settings (M4)], [5], [647 ± 46],
-      [M4 with replay ratio 4], [2], [556 ± 17],
-      [M4 on Humanoid-v4], [5], [694 ± 57],
-      [Table 3 baseline with LayerNorm], [5], [522 ± 52],
-      row-inset: 7pt,
-    )
-
-    #note[The highest mean was 694 on Humanoid-v4. M4 uses a 2 × 256 network, batch size 256, learning rate 0.0003, discount 0.99, and 10k warm-up steps.]
   ])
 
 #slide([Investigation], [Humanoid at 300k steps],
@@ -174,16 +222,22 @@
       [Full method], [1,860 ± 232], [756 to 157], [1,336 to 218],
     )
 
-    Plain SAC passed the paper’s 2,059 score at the 235k evaluation. The full method’s mean return fell at both reset points.
+    Plain SAC first exceeded the paper’s 2,059 score at the 235k evaluation. The full method’s mean return fell after both resets.
 
-    #note[The last two columns compare mean evaluation returns across five seeds immediately before and after the full method’s scheduled resets.]
+    #note[The last two columns show mean returns across five seeds before and after each reset. The first reset also removed the Minari dataset. By the second reset, training already used only the agent’s own replay buffer.]
+  ])
+
+#slide([Investigation], [Humanoid learning curves and reset points],
+  [saclab Humanoid-v5 evaluation returns by seed. Sestini et al. (2026), Table 4.], [
+    #humanoid-learning-curves()
+    #note[Colored lines show five-seed means. Shading shows ±1 standard deviation.]
   ])
 
 #slide([Conclusion], [What the Humanoid runs reproduced],
   [saclab Humanoid follow-up. Sestini et al. (2026), Appendix G.], [
-    - *At 100k steps*, the full method scored close to the paper. Plain SAC scored much lower, including across the configuration checks.
-    - *At 300k steps*, plain SAC moved ahead of the full method, matching the paper’s ordering at a larger budget.
-    - *Open question.* The cause of the paper’s stronger 100k SAC baseline remains unclear. The 300k comparison varies several components together, so the size of the reset effect also remains open.
+    - *At 100k steps*, the full method scored close to the paper before any reset. Plain SAC scored much lower than the reported baseline across all tested settings.
+    - *At 300k steps*, plain SAC finished ahead of the full method, matching the paper’s ordering at a larger budget. The full method’s return fell sharply after both resets.
+    - *Open questions.* The paper’s stronger 100k SAC baseline could not be reproduced and remains unexplained. *The authors’ hypothesis* about the combined effect of resets and high replay *remains unresolved*.
   ])
 
 #slide([References], [Paper, results, and reproduction],
@@ -191,6 +245,25 @@
     - Sestini et al. (2026). #link("https://rlj.cs.umass.edu/2026/papers/Paper148.html")[_Human-Like Goalkeeping in a Realistic Football Simulation: a Sample-Efficient Reinforcement Learning Approach._] Reinforcement Learning Journal.
     - Haarnoja et al. (2018). #link("https://proceedings.mlr.press/v80/haarnoja18b.html")[_Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor._] ICML.
     - Results in #raw("docs/resultados.md") and #raw("docs/resultados-humanoid.md").
+    - Detailed Humanoid investigation in #raw("docs/sac-humanoid.md").
 
     #note[Reproduction scripts include #raw("scripts/reproduce.sh"), #raw("scripts/tab4_humanoid.sh"), and #raw("scripts/sac_humanoid.sh").]
+  ])
+
+#slide([Appendix], [Humanoid SAC settings at 100k],
+  [saclab Humanoid follow-up, configuration checks.], [
+    #data-table((2.25fr, 0.5fr, 1.35fr), ([SAC configuration], [Seeds], [Final return, mean ± SD]),
+      [Table 3 baseline], [5], [565 ± 64],
+      [Discount 0.99 (M1)], [2], [573 ± 17],
+      [M1 with 10k warm-up steps], [2], [569 ± 39],
+      [M1 with replay ratio 2], [2], [569 ± 108],
+      [M1 with replay ratio 4], [2], [450 ± 12],
+      [Standard SAC settings (M4)], [5], [647 ± 46],
+      [M4 with replay ratio 4], [2], [556 ± 17],
+      [M4 on Humanoid-v4], [5], [694 ± 57],
+      [Table 3 baseline with LayerNorm], [5], [522 ± 52],
+      row-inset: 7pt,
+    )
+
+    #note[The highest mean was 694 on Humanoid-v4. M4 uses a 2 × 256 network, batch size 256, learning rate 0.0003, discount 0.99, and 10k warm-up steps.]
   ])
