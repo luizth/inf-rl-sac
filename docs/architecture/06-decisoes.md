@@ -136,3 +136,15 @@ Formato curto: **contexto → decisão → consequência**. Decisões marcadas *
 - 5 sementes, como no paper.
 
 **Consequência.** Com 25k passos de aquecimento e 100k de orçamento, há 75k passos de gradiente, abaixo do intervalo de reset de 100k. Nenhum reset acontece, e $\mathcal D_{\pi_o}$ nunca é descartado. Na prática, o método completo vira SAC + dados offline simétricos + LayerNorm. Se os autores usaram outro intervalo no MuJoCo, o texto não diz.
+
+### ADR-20: Perfil canônico de SAC e SAC+full *(fidelidade à Tab. 3)*
+
+**Contexto.** O repositório acumulou vários perfis e modificações do SAC e do SAC+full: `method`, `paper`, `table3`, `validation` e as modificações M1–M7 do Humanoid. Para comparar benchmarks entre si, é preciso um perfil único, que não mude de um ambiente para outro.
+**Decisão.**
+
+- O perfil canônico é o perfil `table3` (ADR-19). O nome no código não muda.
+- SAC canônico: a Tab. 3 sem os componentes do método e sem o que é específico do futebol. Rede de 5 camadas de 256 sem LayerNorm, lr 5e-4, batch 512, γ = 0,997, replay ratio 1 e 25k ações aleatórias iniciais sem passos de gradiente.
+- SAC+full canônico: o SAC canônico com LayerNorm, amostragem simétrica 512 + 512 com o dataset *medium* do benchmark (D4RL quando existe, Minari quando não), reset a cada 100k passos de gradiente, 6.400 passos offline e descarte do dataset após o 1º reset.
+- Orçamento, dataset e currículo ficam no registro de cada ambiente. Warmup, intervalo de reset, passos offline e protocolo de avaliação são fixos.
+
+**Consequência.** Definição completa, leitura do warmup (lacuna do paper) e aderência dos experimentos em [`perfis-canonicos.md`](../perfis-canonicos.md). Com orçamento abaixo de 125k passos, nenhum reset acontece. O buffer do código (1M) difere da Tab. 3 (10⁷) sem efeito em orçamentos de até 1M de passos.
