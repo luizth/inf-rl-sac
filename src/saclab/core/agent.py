@@ -58,7 +58,9 @@ class SACAgent:
     def update(self, batch: Batch) -> UpdateInfo:
         alpha = self.temperature.alpha
 
-        target = losses.td_target(batch, self.actor, self.critic_target, alpha, self.cfg.gamma)
+        target = losses.td_target(
+            batch, self.actor, self.critic_target, alpha, self.cfg.gamma, self.cfg.reward_shift
+        )
         q_loss, q_info = losses.critic_loss(self.critic, batch, target)
         self.critic_opt.zero_grad(set_to_none=True)
         q_loss.backward()

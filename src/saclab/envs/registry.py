@@ -229,6 +229,11 @@ ENV_SPECS: dict[str, EnvSpec] = {
             reset_interval=100_000,
             offline_steps=6_400,
             offline_episodes=0,
+            # Desvio declarado: r - 1 no alvo TD (convenção do IQL/CQL no AntMaze). Como o objetivo
+            # é a única terminação, o retorno vira uma transformação afim crescente do original e
+            # a política ótima não muda. Com r em [0, 1], o Q ficava dominado pelo bônus de
+            # entropia (q_mean ~ 20-30 na 1ª execução em 100k, contra o máximo real de 1).
+            reward_shift=-1.0,
         ),
     ),
     "halfcheetah": EnvSpec(

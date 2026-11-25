@@ -60,6 +60,7 @@ def make_run_config(
             alpha_lr=p["lr"],
             actor_net=net(),
             critic_net=net(),
+            reward_shift=d.get("reward_shift", 0.0),
         ),
         train=TrainConfig(
             total_steps=d["total_steps"],

@@ -30,6 +30,9 @@ class SACConfig:
     autotune_alpha: bool = True
     target_entropy: float | None = None
     log_std_bounds: tuple[float, float] = (-5.0, 2.0)
+    # Deslocamento da recompensa no alvo TD (r + c), aplicado igualmente a transições online e
+    # offline; retornos registrados e avaliação usam a recompensa original. AntMaze: c = -1.
+    reward_shift: float = 0.0
     actor_net: NetworkConfig = field(default_factory=NetworkConfig)
     critic_net: NetworkConfig = field(default_factory=NetworkConfig)
 
