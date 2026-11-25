@@ -54,3 +54,30 @@ def test_reward_shift_reaches_config_and_shifts_td_target():
     torch.manual_seed(1)
     y1 = losses.td_target(batch, actor, critic, alpha, 0.99, reward_shift=-1.0)
     torch.testing.assert_close(y1, y0 - 1.0)
+
+
+def test_maze_map_is_the_official_eval_map():
+    from saclab.envs.registry import ANTMAZE_MEDIUM_EVAL_MAP
+
+    minari = pytest.importorskip("minari")
+    try:
+        ds = minari.load_dataset("D4RL/antmaze/medium-diverse-v2")
+    except Exception:
+        pytest.skip("dataset D4RL/antmaze/medium-diverse-v2 não baixado")
+    import json
+
+    ev = ds.storage.metadata["eval_env_spec"]
+    ev = json.loads(ev) if isinstance(ev, str) else ev
+    assert ev["kwargs"]["maze_map"] == ANTMAZE_MEDIUM_EVAL_MAP
+
+
+def test_start_and_goal_are_fixed():
+    env = get_spec("antmaze_medium").make_single().env.env
+    starts, goals = [], []
+    for seed in range(5):
+        obs, _ = env.reset(seed=seed)
+        starts.append(obs["achieved_goal"])
+        goals.append(obs["desired_goal"])
+    # Só o ruído de posição do Gymnasium-Robotics (±0,25 célula, célula = 4).
+    assert np.ptp(starts, axis=0).max() < 2.0 and np.ptp(goals, axis=0).max() < 2.0
+    assert np.linalg.norm(np.mean(goals, 0) - np.mean(starts, 0)) > 20

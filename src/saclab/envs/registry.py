@@ -87,6 +87,19 @@ LUNAR_CURRICULUM = Curriculum(
 )
 
 
+_R, _G = "r", "g"
+ANTMAZE_MEDIUM_EVAL_MAP = [
+    [1, 1, 1, 1, 1, 1, 1, 1],
+    [1, _R, 0, 1, 1, 0, 0, 1],
+    [1, 0, 0, 1, 0, 0, 0, 1],
+    [1, 1, 0, 0, 0, 1, 1, 1],
+    [1, 0, 0, 1, 0, 0, 0, 1],
+    [1, 0, 1, 0, 0, 1, 0, 1],
+    [1, 0, 0, 0, 1, 0, _G, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1],
+]
+
+
 ENV_SPECS: dict[str, EnvSpec] = {
     "pendulum": EnvSpec(
         key="pendulum",
@@ -218,7 +231,10 @@ ENV_SPECS: dict[str, EnvSpec] = {
         key="antmaze_medium",
         gym_id="AntMaze_Medium_Diverse_GR-v4",
         gym_module="gymnasium_robotics",
-        base_kwargs={"continuing_task": False},
+        # Protocolo oficial: início "r" e objetivo "g" fixos, em cantos opostos. É o BIG_MAZE_TEST
+        # do D4RL e o `eval_env_spec` do próprio dataset Minari (tests/test_antmaze.py). O dataset
+        # diverse, com início e objetivo variados, é usado inteiro: o objetivo está na observação.
+        base_kwargs={"continuing_task": False, "maze_map": ANTMAZE_MEDIUM_EVAL_MAP},
         success_threshold=1.0,  # retorno 1 = chegou ao objetivo
         offline_dataset="D4RL/antmaze/medium-diverse-v2",
         defaults=dict(
