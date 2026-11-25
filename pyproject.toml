@@ -20,6 +20,11 @@ baselines = [
 mujoco = [
     "minari[hdf5,hf]>=0.5",
 ]
+# AntMaze (Gymnasium-Robotics) e os datasets D4RL/antmaze do Minari.
+robotics = [
+    "gymnasium-robotics>=1.4",
+    "minari[hdf5,hf]>=0.5",
+]
 
 [project.scripts]
 saclab = "saclab.cli:main"

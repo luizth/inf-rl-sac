@@ -912,6 +912,26 @@ mujoco = [
 ]
 
 [[package]]
+name = "gymnasium-robotics"
+version = "1.4.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "gymnasium" },
+    { name = "imageio" },
+    { name = "jinja2" },
+    { name = "mujoco" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "packaging" },
+    { name = "pettingzoo" },
+    { name = "setuptools" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ad/d1/9dd787d82ffcccf099aca1698c252aae262bbf59bf6824ad83b8f50c363a/gymnasium_robotics-1.4.2.tar.gz", hash = "sha256:d11e49bf3d481e9049e97536f74e2e62a88e651bdafee9da1b8258736a226010", size = 26075452, upload-time = "2026-01-02T21:50:27.523Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/71/86/2b890923c96b2ef3cf0f98ce91c54bad762db0982e07e6dd9b2afab9a2d3/gymnasium_robotics-1.4.2-py3-none-any.whl", hash = "sha256:a1743530431cb377e6b3b956d284bc96436fc68bac1648ef205054c178e7dc4b", size = 26174405, upload-time = "2026-01-02T21:50:24.315Z" },
+]
+
+[[package]]
 name = "h11"
 version = "0.16.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2374,6 +2394,21 @@ wheels = [
 ]
 
 [[package]]
+name = "pettingzoo"
+version = "1.27.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "gymnasium" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e5/14/2c089f488135e699db7d473490b6ceb84df5b470b4bc64f435d9b42041e9/pettingzoo-1.27.0.tar.gz", hash = "sha256:d61210fff2ba59f54e191796dc8b16b37d201137b28882f4c96dd7121a749033", size = 472105, upload-time = "2026-08-13T18:02:41.809Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7b/1f/ff1bebbe1fc168b6435b482a34d9757249c9da1b14ebc61868cc19998cca/pettingzoo-1.27.0-py3-none-any.whl", hash = "sha256:075a6ab7c32d32d9a674f1af395010198bf09c172341aa38fa5415461601ac61", size = 668492, upload-time = "2026-08-13T18:02:40.528Z" },
+]
+
+[[package]]
 name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3245,6 +3280,10 @@ baselines = [
 mujoco = [
     { name = "minari", extra = ["hdf5", "hf"] },
 ]
+robotics = [
+    { name = "gymnasium-robotics" },
+    { name = "minari", extra = ["hdf5", "hf"] },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -3259,8 +3298,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "gymnasium", extras = ["box2d", "mujoco"], specifier = ">=1.0" },
+    { name = "gymnasium-robotics", marker = "extra == 'robotics'", specifier = ">=1.4" },
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "minari", extras = ["hdf5", "hf"], marker = "extra == 'mujoco'", specifier = ">=0.5" },
+    { name = "minari", extras = ["hdf5", "hf"], marker = "extra == 'robotics'", specifier = ">=0.5" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "stable-baselines3", marker = "extra == 'baselines'", specifier = ">=2.4" },
     { name = "tensordict", marker = "extra == 'baselines'", specifier = ">=0.6" },
@@ -3268,7 +3309,7 @@ requires-dist = [
     { name = "torch", marker = "sys_platform == 'linux'", specifier = ">=2.5", index = "https://download.pytorch.org/whl/cpu" },
     { name = "torchrl", marker = "extra == 'baselines'", specifier = ">=0.6" },
 ]
-provides-extras = ["baselines", "mujoco"]
+provides-extras = ["baselines", "mujoco", "robotics"]
 
 [package.metadata.requires-dev]
 dev = [

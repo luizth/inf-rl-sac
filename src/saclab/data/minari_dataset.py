@@ -17,14 +17,31 @@ def _open(dataset_id: str):
     return minari.load_dataset(dataset_id, download=True)
 
 
+def flatten_observations(space, observations) -> np.ndarray:
+    """Achata observações Dict em lote, na ordem das chaves do espaço (igual a FlattenObservation)."""
+    if isinstance(observations, dict):
+        return np.concatenate(
+            [np.asarray(observations[k]).reshape(len(observations[k]), -1) for k in space.spaces],
+            axis=1,
+        )
+    return observations
+
+
+def _obs_dim(space) -> int:
+    from gymnasium.spaces import flatdim
+
+    return flatdim(space)
+
+
 def _episodes(dataset) -> Iterator[Episode]:
     """Episódios com a ação reescalada para [-1, 1], lidos um por vez do HDF5."""
+    obs_space = dataset.observation_space
     space = dataset.action_space
     # O agente age em [-1, 1] (RescaleAction no EnvSpec); o dataset está nos limites físicos.
     low, high = space.low.astype(np.float64), space.high.astype(np.float64)
     for ep in dataset.iterate_episodes():
         yield Episode(
-            observations=ep.observations,
+            observations=flatten_observations(obs_space, ep.observations),
             actions=2.0 * (ep.actions - low) / (high - low) - 1.0,
             rewards=ep.rewards,
             terminations=ep.terminations,
@@ -74,7 +91,7 @@ def convert_minari_mmap(dataset_id: str, path: Path, success_threshold: float) -
         _episodes(dataset),
         n_transitions=dataset.total_steps,
         n_episodes=dataset.total_episodes,
-        obs_dim=dataset.observation_space.shape[0],
+        obs_dim=_obs_dim(dataset.observation_space),
         act_dim=dataset.action_space.shape[0],
     )
     return _stats(dataset_id, returns, int(dataset.total_steps), success_threshold)

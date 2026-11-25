@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import importlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 import gymnasium as gym
 import numpy as np
-from gymnasium.wrappers import RescaleAction
+from gymnasium.wrappers import FlattenObservation, RescaleAction
 
 from saclab.data.behavior import (
     BehaviorPolicy,
@@ -32,6 +33,8 @@ class EnvSpec:
     # Para datasets grandes: o page cache é compartilhado entre os workers.
     offline_mmap: bool = False
     curriculum: Curriculum | None = None
+    # Módulo que registra o ambiente no Gymnasium (ex.: "gymnasium_robotics"), importado sob demanda.
+    gym_module: str | None = None
     defaults: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -45,7 +48,13 @@ class EnvSpec:
         return self.curriculum.phases[phase]
 
     def make_single(self, scenario: Scenario = DEFAULT_SCENARIO) -> gym.Env:
+        if self.gym_module is not None:
+            gym.register_envs(importlib.import_module(self.gym_module))
         env = gym.make(self.gym_id, **{**self.base_kwargs, **scenario.kwargs})
+        # Observação Dict (ex.: AntMaze: observation, achieved_goal, desired_goal) vira um vetor,
+        # na ordem das chaves do espaço; o carregador do Minari achata o dataset na mesma ordem.
+        if isinstance(env.observation_space, gym.spaces.Dict):
+            env = FlattenObservation(env)
         # O agente sempre age em [-1, 1]; os limites físicos ficam encapsulados no env.
         ones = np.ones(env.action_space.shape, dtype=np.float32)
         return RescaleAction(env, -ones, ones)
@@ -192,6 +201,28 @@ ENV_SPECS: dict[str, EnvSpec] = {
         success_threshold=5_000.0,
         defaults=dict(
             total_steps=100_000,
+            warmup_steps=25_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=100_000,
+            offline_steps=6_400,
+            offline_episodes=0,
+        ),
+    ),
+    # Teste da hipótese do Apêndice G sobre o Humanoid (docs/antmaze.md): mesmo corpo do Ant,
+    # horizonte longo e recompensa esparsa (1 ao chegar ao objetivo, que encerra o episódio).
+    # O dataset foi gerado no AntMaze v4 (observação de 27 + 2 + 2 dims), então o env também é v4.
+    # Desvio declarado: no AntMaze não há dataset "medium" de qualidade; "medium" é o tamanho do
+    # labirinto, e o medium-diverse vem de um agente que chega ao objetivo em > 80% dos episódios.
+    "antmaze_medium": EnvSpec(
+        key="antmaze_medium",
+        gym_id="AntMaze_Medium_Diverse_GR-v4",
+        gym_module="gymnasium_robotics",
+        base_kwargs={"continuing_task": False},
+        success_threshold=1.0,  # retorno 1 = chegou ao objetivo
+        offline_dataset="D4RL/antmaze/medium-diverse-v2",
+        defaults=dict(
+            total_steps=300_000,  # 1º reset em 125k; com 100k nenhum reset acontece
             warmup_steps=25_000,
             eval_every=5_000,
             eval_episodes=10,
