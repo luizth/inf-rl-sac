@@ -44,6 +44,7 @@ Cada adição é um componente plugável. Uma variante é um conjunto de compone
 
 - [Arquitetura (C4)](docs/architecture/README.md): especificação do método, contexto, containers, componentes, design das classes, protocolo experimental e decisões (ADRs).
 - [Notebook passo-a-passo](notebooks/01_sac_passo_a_passo.ipynb): o SAC montado peça por peça, os componentes do método e a análise da ablação.
+- [Perfis canônicos](docs/perfis-canonicos.md): hiperparâmetros do SAC e do SAC+full derivados da Tab. 3 (perfil `table3`), para usar em qualquer benchmark.
 - [Resultados](docs/resultados.md): resultados dos experimentos E0–E4 e da Tab. 4 no MuJoCo (Hopper e Humanoid).
 - [Resultados do Humanoid](docs/resultados-humanoid.md): SAC e SAC+full em 100k e 300k passos contra o paper, tempo de treinamento e índice.
 - [SAC no Humanoid](docs/sac-humanoid.md): investigação da diferença do SAC na Tab. 4 (modificações M1–M7 e testes em 300k).
