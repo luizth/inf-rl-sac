@@ -10,3 +10,4 @@ datasets/
 logs/
 MUJOCO_LOG.TXT
 backup/
+*.pdf
