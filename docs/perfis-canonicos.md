@@ -44,7 +44,7 @@ O que sai da Tab. 3, e por quê:
 
 No paper, $\mathcal D_{\pi_o}$ é um conjunto de N transições coletadas rodando a IA embutida do jogo ($\pi_o$), uma política sub-ótima. Há um conjunto por fase de currículo, e a recompensa é a mesma do agente. Seguindo o RLPD (Ball et al., 2023), cada batch tem 50% de transições do buffer do agente ($\mathcal D_\pi$) e 50% de $\mathcal D_{\pi_o}$. Como $\pi_o$ é sub-ótima, $\mathcal D_{\pi_o}$ é removido após o 1º reset da fase, para o agente poder superá-la.
 
-Nos benchmarks, o dataset *medium* faz o papel de $\mathcal D_{\pi_o}$: também vem de uma política sub-ótima fixa. O paper chama esse componente de "learning with offline data", não de warmup. O componente fica ativo desde o 1º passo de gradiente até o 1º reset.
+Nos benchmarks, o dataset *medium* faz o papel de $\mathcal D_{\pi_o}$: também vem de uma política sub-ótima fixa. O paper chama esse componente de "learning with offline data". O componente fica ativo desde o 1º passo de gradiente até o 1º reset.
 
 ## Warmup: as 25k ações aleatórias
 
