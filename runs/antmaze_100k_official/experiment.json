@@ -1,0 +1,18 @@
+{
+  "name": "antmaze_100k_official",
+  "env_key": "antmaze_medium",
+  "variants": [
+    "sac",
+    "full",
+    "no_resets",
+    "no_offline_steps"
+  ],
+  "seeds": [
+    0
+  ],
+  "profile": "table3",
+  "overrides": {
+    "train.total_steps": 100000,
+    "train.checkpoint_every": 10000
+  }
+}
