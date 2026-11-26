@@ -34,3 +34,6 @@ Curvas de avaliação por semente do SAC da Tab. 3 no Humanoid, 300k passos.
 
 full_humanoid_tab3_300k/
 Resultados, curvas por semente e gráfico do SAC+full da Tab. 3 no Humanoid, 300k passos, com os hard resets.
+
+ablation_humanoid_tab3_300k/
+SAC, SAC+full e as ablações (ii) sem resets e (v) sem passos offline no Humanoid, 300k passos (preliminar, n=2 nas ablações).
