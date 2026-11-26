@@ -256,9 +256,9 @@ Replay ratio and hard reset. Following the SR-SPR (D’Oro et al., 2022) and BBF
 et al., 2023) algorithms, and in contrast to classical approaches (Mnih et al., 2015; Haarnoja et al.,
 2018), in our experiments we use a replay ratio of 1. In comparison with SR-SPR and BBF, which
 employ soft resets of the value function, we perform hard resets of both the policy and value function
-networks every 105 steps. Soft resets involve the reinitialization of a subset of weights, such as the
+networks every 10^5 steps. Soft resets involve the reinitialization of a subset of weights, such as the
 last layers, while hard resets completely reinitialize the network parameters. Moreover, unlike the
-other two approaches, the moment we apply a hard reset, we increase the replay ratio to 6.4 × 103
+other two approaches, the moment we apply a hard reset, we increase the replay ratio to 6.4 × 10^3
 and train using the current buffer, without allowing other online environment interactions. This is
 equivalent to performing a vast number of offline updates during the reset. After the offline steps, we
 resume online training with a replay ratio of 1. In Section 4.3, we show how these modifications help

@@ -4,6 +4,7 @@
 - Fu et al. (2020). *D4RL: Datasets for Deep Data-Driven Reinforcement Learning.* Source for the D4RL offline benchmarks and datasets. [Paper](https://arxiv.org/abs/2004.07219)
 - Ball et al. (2023). *Efficient Online Reinforcement Learning with Offline Data.* ICML. Introduces RLPD, which samples symmetrically from online and offline data. [Paper](https://proceedings.mlr.press/v202/ball23a.html)
 - Fujimoto et al. (2023). *For SALE: State-Action Representation Learning for Deep Reinforcement Learning.* NeurIPS. Introduces TD7 and documents its benchmark setup. [Paper](https://proceedings.neurips.cc/paper_files/paper/2023/hash/c20ac0df6c213db6d3a930fe9c7296c8-Abstract-Conference.html)
+- Patterson et al. (2024). *Empirical Design in Reinforcement Learning.* Journal of Machine Learning Research. Guidance on experimental design, fair comparisons, and reporting uncertainty. [Paper](https://arxiv.org/pdf/2304.01315)
 
 ## Software and datasets
 
