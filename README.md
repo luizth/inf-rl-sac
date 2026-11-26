@@ -49,7 +49,8 @@ Cada adição é um componente plugável. Uma variante é um conjunto de compone
 - [Resultados do Humanoid](docs/resultados-humanoid.md): SAC e SAC+full em 100k e 300k passos contra o paper, tempo de treinamento e índice.
 - [SAC no Humanoid](docs/sac-humanoid.md): investigação da diferença do SAC na Tab. 4 (modificações M1–M7 e testes em 300k).
 - [Figuras](docs/figures/README.md): índice das figuras e curvas por semente.
-- [Verificação](docs/verificacao.md): testes de consistência matemática, numérica e de invariantes do SAC e do método, com os bugs encontrados e corrigidos.
+- [Verificação](docs/sac-verificacao.md): testes de consistência matemática, numérica e de invariantes do SAC e do método, com os bugs encontrados e corrigidos.
+- [Referências do projeto](docs/references.md), incluindo artigos, bibliotecas e conjuntos de dados.
 
 ## Ambiente
 
