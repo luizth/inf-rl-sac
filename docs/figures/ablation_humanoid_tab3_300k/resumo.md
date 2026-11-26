@@ -17,3 +17,5 @@ Escore final por semente (média das avaliações de 270k a 300k):
 | sem passos offline (v) | 1703 | 2045 | 1874 |
 
 Desvios declarados: em (ii), sem reset, D_πo nunca é descartado e ocupa 50% de cada batch nos 300k passos; dataset Minari baixado com `HF_HUB_DISABLE_XET=1` (mesmo conteúdo). Tempo por execução: (ii) ~38,3k s, (v) ~27,1k s (4 em paralelo).
+
+Dados brutos por semente em [`runs/`](runs/), no layout de `saclab` (`<variante>/seed_<n>/`): `config.json`, `eval.csv` (avaliações a cada 5k), `episodes.csv` (episódios de treino), `updates.csv` (diagnósticos de treino), `events.csv` (resets, descarte de D_πo) e `done` (resumo). `uv run saclab plot docs/figures/ablation_humanoid_tab3_300k/runs` regenera as figuras padrão.
