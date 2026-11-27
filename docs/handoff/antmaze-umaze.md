@@ -8,6 +8,8 @@ The five seed-0 runs completed 100k environment steps each. Goal success stayed 
 - Used `table3`, 25k random warm-up steps, and 10 deterministic evaluation episodes every 5k steps. Ran five CPU workers in parallel, one per condition. At replay ratio 1, ran `sac`, `no_resets`, and `no_offline_steps`. At ratio 4, ran the two ablations.
 - Both SAC+full ablations retained the entire `D4RL/antmaze/umaze-diverse-v2` dataset throughout training with 50/50 online and offline sampling. The scheduled runs reset once at step 64,999 using intervals of 40k online updates at ratio 1 and 160k at ratio 4. Recovery bursts were disabled.
 
+**Change after the pilot:** the `antmaze_umaze` entry now uses the dataset's walls (corridor in column 3, start at (3, 1), goal at (1, 1)) instead of Minari's `eval_env_spec`, whose mirrored walls leave the dataset off the path to the goal, so the pilot's results don't carry over.
+
 ## Critic results
 
 Q estimates jumped toward zero after both hard resets. At ratio 4, median critic loss over the final 5k steps was 61 without a reset and 14 with a reset. The all-zero success rates left the behavioral effect of the resets unresolved. The original workstation holds the CSVs in `runs/antmaze_pilot_100k_umaze_rr*` and the summary and figures in `runs/antmaze-pilot-logs/`.

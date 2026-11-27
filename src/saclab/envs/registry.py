@@ -98,13 +98,16 @@ ANTMAZE_MEDIUM_EVAL_MAP = [
     [1, 0, 0, 0, 1, 0, _G, 1],
     [1, 1, 1, 1, 1, 1, 1, 1],
 ]
-# `eval_env_spec` do D4RL/antmaze/umaze-diverse-v2. As paredes são o espelho do `env_spec` do dataset
-# (corredor na coluna 1, não na 3): é o U_MAZE_EVAL do D4RL, com início e objetivo nas pontas do U.
+# Desvio declarado: as paredes são as do `env_spec` do D4RL/antmaze/umaze-diverse-v2 (corredor na
+# coluna 3), não as do `eval_env_spec`, que espelha o labirinto (corredor na coluna 1) e deixa o dataset
+# fora do caminho até o objetivo (todos os U-Maze do Minari têm esse problema; medium e large não).
+# Início e objetivo nas pontas do U, como no U_MAZE_TEST do D4RL: o 1º episódio do dataset começa em
+# (3, 1), a célula R do D4RL com o eixo y invertido no Gymnasium-Robotics.
 ANTMAZE_UMAZE_EVAL_MAP = [
     [1, 1, 1, 1, 1],
-    [1, 0, 0, _R, 1],
-    [1, 0, 1, 1, 1],
-    [1, 0, 0, _G, 1],
+    [1, _G, 0, 0, 1],
+    [1, 1, 1, 0, 1],
+    [1, _R, 0, 0, 1],
     [1, 1, 1, 1, 1],
 ]
 
@@ -262,7 +265,7 @@ ENV_SPECS: dict[str, EnvSpec] = {
         ),
     ),
     # Labirinto menor do piloto (docs/handoff/antmaze-umaze.md): mesmo protocolo do antmaze_medium,
-    # com o mapa de avaliação oficial do umaze-diverse e o limite de 700 passos do AntMaze_UMaze-v4.
+    # com as paredes do dataset umaze-diverse e o limite de 700 passos do AntMaze_UMaze-v4.
     "antmaze_umaze": EnvSpec(
         key="antmaze_umaze",
         gym_id="AntMaze_UMaze-v4",

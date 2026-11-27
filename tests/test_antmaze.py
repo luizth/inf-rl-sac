@@ -95,9 +95,9 @@ def test_umaze_spec_matches_official_eval_protocol():
         obs, _ = inner.reset(seed=seed)
         starts.append(obs["achieved_goal"])
         goals.append(obs["desired_goal"])
-    # Pontas do U (célula = 4, origem no centro do mapa 5x5): início em (1, 3), objetivo em (3, 3).
-    np.testing.assert_allclose(np.mean(starts, 0), [4.0, 4.0], atol=1.5)
-    np.testing.assert_allclose(np.mean(goals, 0), [4.0, -4.0], atol=1.5)
+    # Pontas do U (célula = 4, origem no centro do mapa 5x5): início em (3, 1), objetivo em (1, 1).
+    np.testing.assert_allclose(np.mean(starts, 0), [-4.0, -4.0], atol=1.5)
+    np.testing.assert_allclose(np.mean(goals, 0), [-4.0, 4.0], atol=1.5)
 
     minari = pytest.importorskip("minari")
     try:
@@ -106,7 +106,12 @@ def test_umaze_spec_matches_official_eval_protocol():
         pytest.skip("dataset D4RL/antmaze/umaze-diverse-v2 não baixado")
     import json
 
-    ev = ds.storage.metadata["eval_env_spec"]
-    ev = json.loads(ev) if isinstance(ev, str) else ev
-    assert ev["kwargs"]["maze_map"] == ANTMAZE_UMAZE_EVAL_MAP
-    assert ev["max_episode_steps"] == 700
+    spec = ds.storage.metadata["env_spec"]
+    spec = json.loads(spec) if isinstance(spec, str) else spec
+    walls = [[int(c == 1) for c in row] for row in ANTMAZE_UMAZE_EVAL_MAP]
+    assert (
+        spec["kwargs"]["maze_map"] == walls
+    )  # mesmas paredes do labirinto em que o dataset foi gerado
+    assert spec["max_episode_steps"] == 700
+    # O 1º episódio do dataset começa na célula de início do D4RL, a mesma do env.
+    np.testing.assert_allclose(ds[0].observations["achieved_goal"][0], np.mean(starts, 0), atol=1.5)
