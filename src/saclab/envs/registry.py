@@ -98,6 +98,15 @@ ANTMAZE_MEDIUM_EVAL_MAP = [
     [1, 0, 0, 0, 1, 0, _G, 1],
     [1, 1, 1, 1, 1, 1, 1, 1],
 ]
+# `eval_env_spec` do D4RL/antmaze/umaze-diverse-v2. As paredes são o espelho do `env_spec` do dataset
+# (corredor na coluna 1, não na 3): é o U_MAZE_EVAL do D4RL, com início e objetivo nas pontas do U.
+ANTMAZE_UMAZE_EVAL_MAP = [
+    [1, 1, 1, 1, 1],
+    [1, 0, 0, _R, 1],
+    [1, 0, 1, 1, 1],
+    [1, 0, 0, _G, 1],
+    [1, 1, 1, 1, 1],
+]
 
 
 ENV_SPECS: dict[str, EnvSpec] = {
@@ -250,6 +259,32 @@ ENV_SPECS: dict[str, EnvSpec] = {
             # a política ótima não muda. Com r em [0, 1], o Q ficava dominado pelo bônus de
             # entropia (q_mean ~ 20-30 na 1ª execução em 100k, contra o máximo real de 1).
             reward_shift=-1.0,
+        ),
+    ),
+    # Labirinto menor do piloto (docs/handoff/antmaze-umaze.md): mesmo protocolo do antmaze_medium,
+    # com o mapa de avaliação oficial do umaze-diverse e o limite de 700 passos do AntMaze_UMaze-v4.
+    "antmaze_umaze": EnvSpec(
+        key="antmaze_umaze",
+        gym_id="AntMaze_UMaze-v4",
+        gym_module="gymnasium_robotics",
+        base_kwargs={
+            "continuing_task": False,
+            "maze_map": ANTMAZE_UMAZE_EVAL_MAP,
+            "max_episode_steps": 700,  # igual ao registro do Gymnasium-Robotics e ao do dataset
+        },
+        success_threshold=1.0,
+        # Mesmo desvio declarado do antmaze_medium: "umaze" é o tamanho do labirinto, não a
+        # qualidade do dataset. O diverse é usado inteiro.
+        offline_dataset="D4RL/antmaze/umaze-diverse-v2",
+        defaults=dict(
+            total_steps=300_000,
+            warmup_steps=25_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=100_000,
+            offline_steps=6_400,
+            offline_episodes=0,
+            reward_shift=-1.0,  # mesmo desvio declarado do antmaze_medium
         ),
     ),
     "halfcheetah": EnvSpec(

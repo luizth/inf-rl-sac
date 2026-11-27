@@ -81,3 +81,32 @@ def test_start_and_goal_are_fixed():
     # Só o ruído de posição do Gymnasium-Robotics (±0,25 célula, célula = 4).
     assert np.ptp(starts, axis=0).max() < 2.0 and np.ptp(goals, axis=0).max() < 2.0
     assert np.linalg.norm(np.mean(goals, 0) - np.mean(starts, 0)) > 20
+
+
+def test_umaze_spec_matches_official_eval_protocol():
+    from saclab.envs.registry import ANTMAZE_UMAZE_EVAL_MAP
+
+    env = get_spec("antmaze_umaze").make(seed=0)
+    assert env.observation_space.shape == (31,)
+    inner = get_spec("antmaze_umaze").make_single().env.env
+    assert inner.spec.max_episode_steps == 700
+    starts, goals = [], []
+    for seed in range(5):
+        obs, _ = inner.reset(seed=seed)
+        starts.append(obs["achieved_goal"])
+        goals.append(obs["desired_goal"])
+    # Pontas do U (célula = 4, origem no centro do mapa 5x5): início em (1, 3), objetivo em (3, 3).
+    np.testing.assert_allclose(np.mean(starts, 0), [4.0, 4.0], atol=1.5)
+    np.testing.assert_allclose(np.mean(goals, 0), [4.0, -4.0], atol=1.5)
+
+    minari = pytest.importorskip("minari")
+    try:
+        ds = minari.load_dataset("D4RL/antmaze/umaze-diverse-v2")
+    except Exception:
+        pytest.skip("dataset D4RL/antmaze/umaze-diverse-v2 não baixado")
+    import json
+
+    ev = ds.storage.metadata["eval_env_spec"]
+    ev = json.loads(ev) if isinstance(ev, str) else ev
+    assert ev["kwargs"]["maze_map"] == ANTMAZE_UMAZE_EVAL_MAP
+    assert ev["max_episode_steps"] == 700
