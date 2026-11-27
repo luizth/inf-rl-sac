@@ -119,7 +119,7 @@ Num benchmark novo, crie a entrada no registro com os valores da seção "Parâm
 | Amostragem 512 + 512 | `SymmetricSampler` ([`samplers.py`](../src/saclab/data/samplers.py)) | Fiel |
 | Descarte após o 1º reset, antes da rajada | `OfflineDataHook.on_reset` e `HardResetHook` ([`offline_data.py`](../src/saclab/method/offline_data.py), [`resets.py`](../src/saclab/method/resets.py)) | Fiel |
 | Truncamento por limite de tempo não é terminal | D4RL separa `timeouts` de `terminals`; Minari usa `terminations` | Fiel |
-| Sequência de amostragem offline depende da semente | Corrigida em 16/11/2026 (Bug 1 em [`verificacao.md`](verificacao.md)) | Fiel desde a correção |
+| Sequência de amostragem offline depende da semente | Corrigida em 16/11/2026 (Bug 1 em [`sac-verificacao.md`](sac-verificacao.md)) | Fiel desde a correção |
 
 | Experimento | Segue o perfil? | Pendência |
 |---|---|---|
