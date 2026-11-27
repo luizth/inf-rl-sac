@@ -20,4 +20,4 @@ Welch (p): (ii) × SAC+full 0,48; (ii) × SAC 0,85; (v) × SAC+full 0,46; (v) ×
 
 Desvios declarados: em (ii), sem reset, D_πo nunca é descartado e ocupa 50% de cada batch nos 300k passos; dataset Minari baixado com `HF_HUB_DISABLE_XET=1` (mesmo conteúdo). Tempo por execução: (ii) ~38,2k–38,8k s, (v) ~27,1k–27,2k s (4 em paralelo).
 
-Dados brutos por semente em [`runs/`](runs/), no layout de `saclab` (`<variante>/seed_<n>/`): `config.json`, `eval.csv` (avaliações a cada 5k), `episodes.csv` (episódios de treino), `updates.csv` (diagnósticos de treino), `events.csv` (resets, descarte de D_πo) e `done` (resumo). `uv run saclab plot docs/figures/ablation_humanoid_tab3_300k/runs` regenera as figuras padrão.
+Dados brutos por semente em [`dados/`](dados/), no layout de `saclab` (`<variante>/seed_<n>/`): `config.json`, `eval.csv` (avaliações a cada 5k), `episodes.csv` (episódios de treino), `updates.csv` (diagnósticos de treino), `events.csv` (resets, descarte de D_πo) e `done` (resumo). `uv run saclab plot docs/figures/ablation_humanoid_tab3_300k/dados` regenera as figuras padrão.

@@ -1,0 +1,19 @@
+{
+  "name": "ablation_humanoid_tab3_300k",
+  "env_key": "humanoid",
+  "variants": [
+    "no_resets",
+    "no_offline_steps"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "profile": "table3",
+  "overrides": {
+    "train.checkpoint_every": 10000,
+    "train.total_steps": 300000
+  }
+}
