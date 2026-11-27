@@ -1,5 +1,0 @@
-env_step,gradient_step,event,detail
-0,0,offline_loaded,phase=None transitions=999153
-124999,100000,reset,n=1
-124999,100000,offline_dropped,phase=None
-224999,200000,reset,n=2
