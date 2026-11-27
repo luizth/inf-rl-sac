@@ -31,6 +31,7 @@ class Trainer:
     def __init__(self, ctx: TrainingContext, eval_env: ScenarioEnv):
         self.ctx = ctx
         self.eval_env = eval_env
+        self._maze = ctx.spec.maze
         self._start = time.perf_counter()
 
     def train(self) -> TrainingSummary:
@@ -181,7 +182,11 @@ class Trainer:
     def _evaluate(self) -> EvalResult:
         ctx = self.ctx
         result = evaluate(
-            ctx.agent, self.eval_env, ctx.cfg.train.eval_episodes, ctx.spec.success_threshold
+            ctx.agent,
+            self.eval_env,
+            ctx.cfg.train.eval_episodes,
+            ctx.spec.success_threshold,
+            maze=self._maze,
         )
         ctx.logger.log_eval(
             env_step=ctx.counters.env_steps,
@@ -192,7 +197,10 @@ class Trainer:
             success_rate=result.success_rate,
             phase=ctx.phase,
             wall_time_s=round(time.perf_counter() - self._start, 1),
+            **result.goal_metrics,
         )
+        if result.traces:
+            ctx.logger.log_traces(ctx.counters.env_steps, result.traces)
         return result
 
     @staticmethod

@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from saclab.envs.maze import EpisodeTrace, save_traces
+
 STREAMS = ("eval", "episodes", "updates", "events")
 
 
@@ -43,6 +45,14 @@ class RunLogger:
                 f"[eval] step={row['env_step']:>7} return={row['return_mean']:8.1f} "
                 f"± {row['return_std']:6.1f} success={row['success_rate']:.2f} phase={row['phase']}"
             )
+
+    def log_traces(self, env_step: int, traces: list[EpisodeTrace]) -> None:
+        """XY das trajetórias de uma avaliação em trajectories/eval_<passo>.npz (AntMaze)."""
+        if self.out_dir is None:
+            return
+        out = self.out_dir / "trajectories"
+        out.mkdir(exist_ok=True)
+        save_traces(out / f"eval_{env_step:07d}.npz", traces)
 
     def log_episode(self, **row: Any) -> None:
         self._write("episodes", row)

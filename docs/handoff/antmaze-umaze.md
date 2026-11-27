@@ -16,7 +16,7 @@ Q estimates jumped toward zero after both hard resets. At ratio 4, median critic
 
 ## Proposed 300k follow-up
 
-Start with a fresh seed-0 `no_resets` run at ratio 1 and keep the pilot’s setup, except for the corrected maze. Add logging for the closest distance to the goal and evaluation XY trajectories before launch to measure progress even when success stays at zero. If goal success appears consistently across evaluations, extend the reset comparison to 300k and add seeds.
+Start with a fresh seed-0 `no_resets` run at ratio 1 and keep the pilot’s setup, except for the corrected maze. Evaluation now logs the closest distance to the goal and the cells left along the maze to `eval.csv`, and each evaluation's XY trajectories to `trajectories/eval_<step>.npz`, so progress is measurable even when success stays at zero; `saclab.analysis.plot_goal_progress` plots both. If goal success appears consistently across evaluations, extend the reset comparison to 300k and add seeds.
 
 The `antmaze_umaze` entry is now in the [environment registry](../../src/saclab/envs/registry.py) on `exp/antmaze-hipotese-humanoid` (`8f70eed`, corrected maze in `acf723d`), with a test in `tests/test_antmaze.py`. The pilot itself ran from `afda8ef` plus a local patch with the mirrored map (`runs/antmaze-pilot-code` and `runs/antmaze-pilot-logs/umaze-registry.patch` on the original workstation). Install the `robotics` extra with `uv sync --locked --extra robotics --no-dev`, then cache the dataset with `uv run --no-sync saclab collect --env antmaze_umaze`. If the Hugging Face download fails behind a proxy, set `HF_HUB_DISABLE_XET=1` and delete the partial `~/.minari/datasets/D4RL/antmaze/umaze-diverse-v2` folder before retrying.
 

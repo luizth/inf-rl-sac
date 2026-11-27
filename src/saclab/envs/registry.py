@@ -15,6 +15,7 @@ from saclab.data.behavior import (
     MountainCarEnergyPump,
     PendulumEnergySwingUp,
 )
+from saclab.envs.maze import MazeGeometry
 from saclab.envs.scenarios import Curriculum, Scenario, ScenarioEnv
 
 DEFAULT_SCENARIO = Scenario("default")
@@ -35,7 +36,16 @@ class EnvSpec:
     curriculum: Curriculum | None = None
     # Módulo que registra o ambiente no Gymnasium (ex.: "gymnasium_robotics"), importado sob demanda.
     gym_module: str | None = None
+    # Observação achatada começa por XY do agente e XY do objetivo (AntMaze): liga as métricas de
+    # distância e as trajetórias da avaliação (saclab.envs.maze).
+    goal_in_obs: bool = False
     defaults: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def maze(self) -> MazeGeometry | None:
+        if not self.goal_in_obs:
+            return None
+        return MazeGeometry(self.base_kwargs["maze_map"])
 
     @property
     def scenarios(self) -> tuple[Scenario, ...]:
@@ -247,6 +257,7 @@ ENV_SPECS: dict[str, EnvSpec] = {
         # do D4RL e o `eval_env_spec` do próprio dataset Minari (tests/test_antmaze.py). O dataset
         # diverse, com início e objetivo variados, é usado inteiro: o objetivo está na observação.
         base_kwargs={"continuing_task": False, "maze_map": ANTMAZE_MEDIUM_EVAL_MAP},
+        goal_in_obs=True,
         success_threshold=1.0,  # retorno 1 = chegou ao objetivo
         offline_dataset="D4RL/antmaze/medium-diverse-v2",
         defaults=dict(
@@ -275,6 +286,7 @@ ENV_SPECS: dict[str, EnvSpec] = {
             "maze_map": ANTMAZE_UMAZE_EVAL_MAP,
             "max_episode_steps": 700,  # igual ao registro do Gymnasium-Robotics e ao do dataset
         },
+        goal_in_obs=True,
         success_threshold=1.0,
         # Mesmo desvio declarado do antmaze_medium: "umaze" é o tamanho do labirinto, não a
         # qualidade do dataset. O diverse é usado inteiro.
