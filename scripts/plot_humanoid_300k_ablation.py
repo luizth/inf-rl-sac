@@ -5,7 +5,7 @@
 SAC e SAC+full vêm dos CSVs por semente em docs/figures/*_humanoid_tab3_300k/ (as execuções
 brutas não estão no repo). As ablações vêm das execuções em --runs, incluindo as que ainda não
 terminaram (resultado preliminar). Gera em docs/figures/ablation_humanoid_tab3_300k/:
-curves.png, eval_por_semente_<variante>.csv e resumo.md.
+curves.png e eval_por_semente_<variante>.csv, e imprime a tabela do resumo.md.
 """
 
 from __future__ import annotations
@@ -101,15 +101,31 @@ def main() -> None:
             continue
         data[v] = (steps, curves)
         write_wide(OUT / f"eval_por_semente_{v}.csv", steps, curves)
-        status[v] = "concluído" if all(done.values()) else f"em andamento ({int(steps[-1]) // 1000}k)"
+        status[v] = (
+            "concluído" if all(done.values()) else f"em andamento ({int(steps[-1]) // 1000}k)"
+        )
 
-    plt.rcParams.update({"font.size": 10, "axes.edgecolor": GRID, "axes.labelcolor": INK_MUTED,
-                         "xtick.color": INK_MUTED, "ytick.color": INK_MUTED})
+    plt.rcParams.update(
+        {
+            "font.size": 10,
+            "axes.edgecolor": GRID,
+            "axes.labelcolor": INK_MUTED,
+            "xtick.color": INK_MUTED,
+            "ytick.color": INK_MUTED,
+        }
+    )
     fig, ax = plt.subplots(figsize=(8.5, 4.8), dpi=200)
     for x in RESETS:
         ax.axvline(x, color="#9a9992", ls=":", lw=1, zorder=1)
-        ax.text(x, 1.0, " reset", transform=ax.get_xaxis_transform(), color=INK_MUTED,
-                fontsize=8, va="top")
+        ax.text(
+            x,
+            1.0,
+            " reset",
+            transform=ax.get_xaxis_transform(),
+            color=INK_MUTED,
+            fontsize=8,
+            va="top",
+        )
     ends = []
     for v, (label, color) in VARIANTS.items():
         if v not in data:
@@ -125,10 +141,16 @@ def main() -> None:
     gap = 0.045 * (ax.get_ylim()[1] - ax.get_ylim()[0])
     for i in range(1, len(ends)):
         ends[i][1] = max(ends[i][1], ends[i - 1][1] + gap)
-    for x, y, label, color in ends:
-        ax.plot([x], [y], "o", ms=0)
-        ax.annotate(label.split(" (")[0], (x, y), xytext=(6, 0), textcoords="offset points",
-                    va="center", color=INK, fontsize=8)
+    for x, y, label, _color in ends:
+        ax.annotate(
+            label.split(" (")[0],
+            (x, y),
+            xytext=(6, 0),
+            textcoords="offset points",
+            va="center",
+            color=INK,
+            fontsize=8,
+        )
     ax.set_xlim(0, 300_000)
     ax.set_xticks(range(0, 300_001, 50_000), [f"{k}k" for k in range(0, 301, 50)])
     ax.set_xlabel("passos de ambiente")
@@ -137,24 +159,30 @@ def main() -> None:
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     ax.legend(frameon=False, loc="upper left", fontsize=8)
-    ax.set_title("Humanoid-v5, perfil table3: média ± dp entre sementes", color=INK,
-                 fontsize=11, loc="left")
+    ax.set_title(
+        "Humanoid-v5, perfil table3: média ± dp entre sementes", color=INK, fontsize=11, loc="left"
+    )
     fig.tight_layout()
     fig.savefig(OUT / "curves.png", bbox_inches="tight")
 
-    lines = ["| Variante | n | Status | 100k | 200k | 300k | Escore final (270k–300k) |",
-             "|---|---|---|---|---|---|---|"]
+    lines = [
+        "| Variante | n | Status | 100k | 200k | 300k | Escore final (270k–300k) |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for v, (label, _) in VARIANTS.items():
         if v not in data:
             continue
         steps, curves = data[v]
+        columns = [
+            [value_at(steps, c, step) for c in curves.values()]
+            for step in (100_000, 200_000, 300_000)
+        ] + [[final_score(steps, c) for c in curves.values()]]
         cells = []
-        for fn in (lambda c: value_at(steps, c, 100_000), lambda c: value_at(steps, c, 200_000),
-                   lambda c: value_at(steps, c, 300_000), lambda c: final_score(steps, c)):
-            xs = np.array([fn(c) for c in curves.values()])
+        for col in columns:
+            xs = np.array(col)
             cells.append("–" if np.isnan(xs).any() else f"{xs.mean():.0f} ± {xs.std():.0f}")
         lines.append(f"| {label} | {len(curves)} | {status[v]} | " + " | ".join(cells) + " |")
-    (OUT / "resumo.md").write_text("\n".join(lines) + "\n")
+    # resumo.md tem notas escritas à mão abaixo da tabela: a tabela só é impressa, para colar lá.
     print("\n".join(lines))
     print(OUT / "curves.png")
 
