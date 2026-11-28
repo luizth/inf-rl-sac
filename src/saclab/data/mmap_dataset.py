@@ -152,7 +152,7 @@ def write_mmap_dataset(
         )
     for arr in (obs, action, reward, terminated, obs_index):
         arr.flush()
-    del obs, action, reward, terminated, obs_index
+    del obs, action, reward, terminated, obs_index, arr
 
     if path.exists():
         shutil.rmtree(path)
