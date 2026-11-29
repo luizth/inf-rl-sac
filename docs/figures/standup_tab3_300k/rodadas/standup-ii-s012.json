@@ -1,0 +1,16 @@
+{
+  "id": "standup-ii-s012",
+  "quem": "Luiz Tesch",
+  "maquina": "notebook, 6 núcleos, 15 GB, Windows",
+  "inicio": "2026-11-28",
+  "atualizado": "2026-11-28",
+  "progresso": {
+    "seed_0": 95000,
+    "seed_1": 95000,
+    "seed_2": 95000
+  },
+  "desvios": [
+    "train.buffer_size=300000 (RAM; sem efeito com 300k passos)"
+  ],
+  "observacoes": "Até 90k os retornos são idênticos aos do SAC+full nas mesmas sementes, como esperado: as duas variantes só se separam no primeiro reset, em 125k."
+}
