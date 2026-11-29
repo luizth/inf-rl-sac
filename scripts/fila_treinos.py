@@ -2,7 +2,7 @@
 
     uv run python scripts/fila_treinos.py listar [--sem-fetch]
     uv run python scripts/fila_treinos.py proxima [--sem-fetch]
-    uv run python scripts/fila_treinos.py pegar <id> --quem "<nome>" --maquina "<descrição>"
+    uv run python scripts/fila_treinos.py pegar <id> --quem "<nome>" --maquina "<descrição>" [--reservada]
     uv run python scripts/fila_treinos.py comando <id> [--workers N] [--pouca-ram]
     uv run python scripts/fila_treinos.py conferir <id>
     uv run python scripts/fila_treinos.py progresso <id>
@@ -15,6 +15,9 @@ O estado de cada rodada não é editado à mão; sai do que existe no repositór
     feita   todas as sementes têm <pasta_docs>/sementes/<variante>/seed_<n>/eval.csv
     pegada  existe a nota <pasta_docs>/rodadas/<id>.json no checkout ou no branch origin/treino/<id>
     livre   nenhum dos dois
+
+Rodadas com o campo `reservada` são lotes grandes: aparecem à parte no `listar`, não entram no
+`proxima` e o `pegar` só as aceita com `--reservada`, quando a pessoa pediu a rodada pelo nome.
 
 Só usa a biblioteca padrão e o numpy, que já é dependência do projeto.
 """
@@ -110,6 +113,10 @@ def pasta_semente_entregue(r: dict, semente: int) -> Path:
 
 def pasta_execucao(r: dict, semente: int) -> Path:
     return RUNS / r["experimento"] / r["variante"] / f"seed_{semente}"
+
+
+def reservada(r: dict) -> bool:
+    return bool(r.get("reservada"))
 
 
 def situacao(r: dict, branches: set[str]) -> tuple[str, dict | None]:
@@ -274,24 +281,35 @@ def estatisticas(pasta: Path) -> None:
 
 def cmd_listar(fila: dict, args) -> None:
     branches = branches_de_treino(fetch=not args.sem_fetch)
-    for r in sorted(fila["rodadas"], key=lambda r: (r["prioridade"], r["id"])):
-        estado, nota = situacao(r, branches)
-        extra = ""
-        if nota:
-            extra = (f" | {nota.get('quem', '?')} ({nota.get('maquina', '?')}), "
-                     f"atualizado {nota.get('atualizado', '?')}, progresso {nota.get('progresso', {})}")
-        print(f"[{r['prioridade']}] {r['id']:<20} {estado:<7} {r['tarefa']} {r['variante']} "
-              f"sementes {r['sementes']} ({r['tempo_estimado']}){extra}")
+    rodadas = sorted(fila["rodadas"], key=lambda r: (r["prioridade"], r["id"]))
+    for titulo, grupo in (("", [r for r in rodadas if not reservada(r)]),
+                          ("\nReservadas (lotes grandes): só pegue se a pessoa pedir a rodada pelo nome.",
+                           [r for r in rodadas if reservada(r)])):
+        if titulo and grupo:
+            print(titulo)
+        for r in grupo:
+            estado, nota = situacao(r, branches)
+            extra = f", n alvo {r['n_alvo']}" if r.get("n_alvo") else ""
+            if nota:
+                extra += (f" | {nota.get('quem', '?')} ({nota.get('maquina', '?')}), "
+                          f"atualizado {nota.get('atualizado', '?')}, progresso {nota.get('progresso', {})}")
+            print(f"[{r['prioridade']}] {r['id']:<20} {estado:<7} {r['tarefa']} {r['variante']} "
+                  f"sementes {r['sementes']} ({r['tempo_estimado']}){extra}")
 
 
 def cmd_proxima(fila: dict, args) -> None:
     branches = branches_de_treino(fetch=not args.sem_fetch)
-    livres = [r for r in sorted(fila["rodadas"], key=lambda r: r["prioridade"]) if situacao(r, branches)[0] == "livre"]
-    print(json.dumps(livres[0], ensure_ascii=False, indent=2) if livres else "nenhuma rodada livre")
+    livres = [r for r in sorted(fila["rodadas"], key=lambda r: r["prioridade"])
+              if not reservada(r) and situacao(r, branches)[0] == "livre"]
+    print(json.dumps(livres[0], ensure_ascii=False, indent=2) if livres
+          else "nenhuma rodada livre (as reservadas só com pedido explícito da pessoa)")
 
 
 def cmd_pegar(fila: dict, args) -> None:
     r = achar(fila, args.id)
+    if reservada(r) and not args.reservada:
+        sys.exit(f"'{r['id']}' é reservada: {r['reservada']}\n"
+                 "Não pegue por conta própria. Se a pessoa pediu esta rodada pelo nome, repita com --reservada.")
     estado, nota = situacao(r, branches_de_treino(fetch=True))
     if estado != "livre":
         sys.exit(f"'{r['id']}' está {estado}" + (f" por {nota.get('quem', '?')}" if nota else ""))
@@ -452,6 +470,8 @@ def main() -> None:
     q.add_argument("id")
     q.add_argument("--quem", required=True)
     q.add_argument("--maquina", required=True)
+    q.add_argument("--reservada", action="store_true",
+                   help="necessário para rodadas reservadas, só quando a pessoa pediu a rodada pelo nome")
     q.set_defaults(f=cmd_pegar)
     q = sub.add_parser("comando")
     q.add_argument("id")

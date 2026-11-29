@@ -13,7 +13,7 @@ A lista está em [`fila-treinos.json`](fila-treinos.json) e o script [`scripts/f
 ## 1. Pegar uma rodada
 
 1. `git switch main && git pull`
-2. `uv run python scripts/fila_treinos.py listar`. Ele atualiza os branches `treino/*` antes de mostrar a lista. Escolha a rodada `livre` de menor prioridade que caiba na máquina (ver "Recursos"), ou a que a pessoa pediu.
+2. `uv run python scripts/fila_treinos.py listar`. Ele atualiza os branches `treino/*` antes de mostrar a lista. Escolha a rodada `livre` de menor prioridade que caiba na máquina (ver "Recursos"), ou a que a pessoa pediu. As rodadas **reservadas** aparecem à parte: são lotes grandes, e só podem ser pegas se a pessoa pediu aquela rodada pelo nome (o `pegar` exige `--reservada`). Não as escolha por conta própria.
 3. `git switch -c treino/<id>`
 4. `uv run python scripts/fila_treinos.py pegar <id> --quem "<nome da pessoa>" --maquina "<núcleos, RAM, SO>"`. Ele grava a nota da rodada.
 5. Commit da nota (`treino: pega <id>`) e `git push -u origin treino/<id>`. A partir daí a rodada aparece como `pegada` para todos.
@@ -48,7 +48,7 @@ Apague o branch (`git push origin --delete treino/<id>`) e a rodada volta a fica
 |---|---|---|
 | SAC (`sac`) | Humanoid ~5 h (4 vCPUs); Standup ~8h40 (notebook, 6 em paralelo) | |
 | SAC+full (`full`) | Humanoid ~7 h; Standup ~11h45 | |
-| sem resets (`no_resets`, ii) | Humanoid ~10h40; Standup ~15 h (3 em paralelo) | A mais cara: batch offline até o fim |
+| sem resets (`no_resets`, ii) | Humanoid ~10h40; Standup ~13h50 (3 em paralelo) | A mais cara: batch offline até o fim |
 | sem passos offline (`no_offline_steps`, v) | Humanoid ~7h30 | |
 | SAC + LayerNorm (`sac+layer_norm`) | ~5–6 h no Humanoid (estimado) | |
 
@@ -59,4 +59,4 @@ Apague o branch (`git push origin --delete treino/<id>`) e a rodada volta a fica
 ## Regras
 
 - Perfil `table3` sempre, como no [`AGENTS.md`](../AGENTS.md), pelo comando que o `comando` gera. O `conferir` e o `entregar` checam isso.
-- Sementes fixas: as da rodada. Para mais sementes, acrescente uma rodada nova em `fila-treinos.json` (por PR).
+- Sementes fixas: as da rodada. Para mais sementes, acrescente uma rodada nova em `fila-treinos.json` (por PR), com o n alvo (`n_alvo`) decidido antes de rodar. Nunca acrescente sementes até a diferença ficar significativa: isso infla os falsos positivos.
