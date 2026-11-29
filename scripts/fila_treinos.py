@@ -4,8 +4,9 @@
     uv run python scripts/fila_treinos.py proxima [--sem-fetch]
     uv run python scripts/fila_treinos.py pegar <id> --quem "<nome>" --maquina "<descrição>"
     uv run python scripts/fila_treinos.py comando <id> [--workers N] [--pouca-ram]
+    uv run python scripts/fila_treinos.py conferir <id>
     uv run python scripts/fila_treinos.py progresso <id>
-    uv run python scripts/fila_treinos.py entregar <id>
+    uv run python scripts/fila_treinos.py entregar <id> [--aceitar-desvios]
     uv run python scripts/fila_treinos.py juntar <pasta_docs>
     uv run python scripts/fila_treinos.py estatisticas <pasta_docs>
 
@@ -119,6 +120,61 @@ def situacao(r: dict, branches: set[str]) -> tuple[str, dict | None]:
 
 
 # --- avaliações e estatística ---------------------------------------------------------------
+
+
+# --- conferência da configuração ------------------------------------------------------------
+
+# Campos que não mudam o treino. Checkpoint: o (ii) do Standup, gravando a cada 5k, repete os
+# retornos do SAC+full (a cada 25k) até o 1º reset. Buffer: o sorteio é só entre as posições
+# preenchidas, então qualquer capacidade >= PASSOS dá o mesmo resultado (tratado à parte).
+CAMPOS_SEM_EFEITO = ("train.checkpoint_every",)
+
+
+def achatar(d: dict, prefixo: str = "") -> dict:
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            out.update(achatar(v, f"{prefixo}{k}."))
+        else:
+            out[f"{prefixo}{k}"] = v
+    return out
+
+
+def config_esperada(r: dict, semente: int) -> dict:
+    """O que o `comando` gera para esta semente, no formato do config.json gravado pelo treino."""
+    from saclab.method.presets import make_run_config
+
+    cfg = make_run_config(r["tarefa"], r["variante"], semente, "table3",
+                          {"train.total_steps": PASSOS, "train.checkpoint_every": 5000})
+    return achatar(json.loads(json.dumps(cfg.to_dict())))
+
+
+def diferencas_config(r: dict, semente: int, arquivo: Path) -> tuple[list[str], list[str]]:
+    """(diferenças que mudam o treino, desvios sem efeito que só precisam ser declarados)."""
+    if not arquivo.exists():
+        return [f"{arquivo.name} ausente"], []
+    real = achatar(json.loads(arquivo.read_text(encoding="utf-8")))
+    esperado = config_esperada(r, semente)
+    difs, sem_efeito = [], []
+    for k in sorted(set(real) | set(esperado)):
+        a, b = real.get(k, "<ausente>"), esperado.get(k, "<ausente>")
+        if a == b or k in CAMPOS_SEM_EFEITO:
+            continue
+        if k == "train.buffer_size" and isinstance(a, int) and a >= PASSOS:
+            sem_efeito.append(f"train.buffer_size={a} (sem efeito com {PASSOS} passos: o buffer nunca enche)")
+            continue
+        difs.append(f"{k}: treino={a!r}, esperado={b!r}")
+    return difs, sem_efeito
+
+
+def acrescentar_desvios(desvios: list[str], novos: list[str]) -> list[str]:
+    """Junta sem repetir o mesmo campo=valor já declarado com outras palavras."""
+    out = list(desvios)
+    for d in novos:
+        chave = d.split(" ")[0].split(":")[0] if d.startswith("train.") else d
+        if not any(x.startswith(chave) for x in out):
+            out.append(d)
+    return out
 
 
 def nome_arquivo(variante: str) -> str:
@@ -243,6 +299,7 @@ def cmd_pegar(fila: dict, args) -> None:
     if branch_atual() != esperado:
         sys.exit(f"crie o branch da rodada antes: git switch -c {esperado} origin/main")
     nota = dict(id=r["id"], quem=args.quem, maquina=args.maquina, inicio=hoje(), atualizado=hoje(),
+                commit=git("rev-parse", "--short", "HEAD").stdout.strip(),
                 progresso={f"seed_{s}": 0 for s in r["sementes"]}, desvios=[], observacoes="")
     rel = salvar_nota(r, nota).relative_to(RAIZ).as_posix()
     print(f"nota gravada em {rel}. Para valer a reserva:\n"
@@ -261,8 +318,28 @@ def cmd_comando(fila: dict, args) -> None:
     print("HF_HUB_DISABLE_XET=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run saclab ablation "
           f"--env {r['tarefa']} --name {r['experimento']} --variants '{r['variante']}' --profile table3 "
           f"--seeds {sementes} --workers {workers} --root runs --set {' '.join(sets)}")
-    if args.pouca_ram:
-        print("Anote em 'desvios' na nota da rodada: train.buffer_size=300000 (RAM; sem efeito com 300k passos).")
+    print(f"Uns minutos depois de começar, confira a configuração: uv run python scripts/fila_treinos.py "
+          f"conferir {r['id']}")
+
+
+def cmd_conferir(fila: dict, args) -> None:
+    r = achar(fila, args.id)
+    problemas = 0
+    for s in r["sementes"]:
+        arq = pasta_execucao(r, s) / "config.json"
+        if not arq.exists():
+            print(f"seed_{s}: ainda sem config.json (o treino grava no início)")
+            continue
+        difs, sem_efeito = diferencas_config(r, s, arq)
+        problemas += len(difs)
+        print(f"seed_{s}: " + ("ok, igual ao perfil table3 da rodada" if not difs else "DIFERENTE do perfil:"))
+        for d in difs:
+            print(f"  {d}")
+        for d in sem_efeito:
+            print(f"  desvio sem efeito, declarado no entregar: {d}")
+    if problemas:
+        sys.exit("Pare o treino e rode o comando gerado por 'comando', sem --set extras. Um desvio intencional "
+                 "só entra declarado (entregar --aceitar-desvios).")
 
 
 def exigir_nota_local(r: dict) -> dict:
@@ -297,12 +374,21 @@ def cmd_entregar(fila: dict, args) -> None:
     faltando = [s for s in r["sementes"] if not (pasta_execucao(r, s) / "done").exists()]
     if faltando:
         sys.exit(f"sementes sem 'done' em runs/{r['experimento']}/{r['variante']}: {faltando}")
+    difs_todas, sem_efeito_todos = [], []
+    for s in r["sementes"]:
+        difs, sem_efeito = diferencas_config(r, s, pasta_execucao(r, s) / "config.json")
+        difs_todas += [f"seed_{s}: {d}" for d in difs]
+        sem_efeito_todos += sem_efeito
+    if difs_todas and not args.aceitar_desvios:
+        sys.exit("a configuração do treino não é a do perfil table3 para esta rodada:\n  " + "\n  ".join(difs_todas)
+                 + "\nSe foi intencional, rode de novo com --aceitar-desvios: as diferenças vão para 'desvios'.")
+    nota["desvios"] = acrescentar_desvios(nota.get("desvios", []), sem_efeito_todos + difs_todas)
     tempo, finais = {}, {}
     for s in r["sementes"]:
         origem, destino = pasta_execucao(r, s), pasta_semente_entregue(r, s)
         destino.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(origem / "eval.csv", destino / "eval.csv")
-        shutil.copy2(origem / "done", destino / "done")
+        for arquivo in ("eval.csv", "done", "config.json"):
+            shutil.copy2(origem / arquivo, destino / arquivo)
         with (origem / "eval.csv").open(encoding="utf-8") as f:
             linhas = list(csv.DictReader(f))
         if linhas and "wall_time_s" in linhas[-1]:
@@ -372,10 +458,15 @@ def main() -> None:
     q.add_argument("--workers", type=int)
     q.add_argument("--pouca-ram", action="store_true")
     q.set_defaults(f=cmd_comando)
-    for nome, f in (("progresso", cmd_progresso), ("entregar", cmd_entregar)):
+    for nome, f in (("progresso", cmd_progresso), ("conferir", cmd_conferir)):
         q = sub.add_parser(nome)
         q.add_argument("id")
         q.set_defaults(f=f)
+    q = sub.add_parser("entregar")
+    q.add_argument("id")
+    q.add_argument("--aceitar-desvios", action="store_true",
+                   help="entrega mesmo com configuração diferente do perfil, declarando as diferenças")
+    q.set_defaults(f=cmd_entregar)
     for nome, f in (("juntar", cmd_juntar), ("estatisticas", cmd_estatisticas)):
         q = sub.add_parser(nome)
         q.add_argument("pasta")

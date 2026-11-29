@@ -22,15 +22,15 @@ Se o push for recusado, outra pessoa pegou a mesma rodada antes: volte ao `main`
 
 ## 2. Rodar
 
-1. `uv run python scripts/fila_treinos.py comando <id>` gera o comando (opções: `--workers N`, `--pouca-ram`). Rode em segundo plano, com o log em `runs/<experimento>.log`. O comando é para bash; no PowerShell, defina antes as variáveis de ambiente (`$env:HF_HUB_DISABLE_XET="1"` etc.).
-2. O checkpoint é gravado a cada 5k passos (10 a 15 min). Depois de uma interrupção, rode **o mesmo comando**: ele retoma do último checkpoint e pula as sementes concluídas.
-3. Qualquer desvio do perfil (por exemplo, `--pouca-ram`) vai para `desvios` na nota.
+1. `uv run python scripts/fila_treinos.py comando <id>` gera o comando (opções: `--workers N`, `--pouca-ram`). Rode exatamente esse comando, sem `--set` a mais, em segundo plano e com o log em `runs/<experimento>.log`. O comando é para bash; no PowerShell, defina antes as variáveis de ambiente (`$env:HF_HUB_DISABLE_XET="1"` etc.).
+2. Uns minutos depois de começar, rode `uv run python scripts/fila_treinos.py conferir <id>`. Ele compara a configuração que o treino gravou (`config.json`) com a que o perfil `table3` gera para a rodada. Se apontar diferença, pare o treino e rode o comando gerado.
+3. O checkpoint é gravado a cada 5k passos (10 a 15 min). Depois de uma interrupção, rode **o mesmo comando**: ele retoma do último checkpoint e pula as sementes concluídas.
 4. Opcional: `uv run python scripts/fila_treinos.py progresso <id>` grava o passo de cada semente na nota; com commit e push no branch, os outros veem o progresso no `listar`.
 5. Não deixe o computador suspender durante o treino.
 
 ## 3. Entregar
 
-1. Quando todas as sementes tiverem o arquivo `done`: `uv run python scripts/fila_treinos.py entregar <id>`. Ele copia o `eval.csv` e o `done` de cada semente para `<pasta_docs>/sementes/<variante>/seed_<n>/`, grava tempo e escore final na nota e imprime o escore.
+1. Quando todas as sementes tiverem o arquivo `done`: `uv run python scripts/fila_treinos.py entregar <id>`. Ele confere de novo a configuração de cada semente, copia `eval.csv`, `done` e `config.json` para `<pasta_docs>/sementes/<variante>/seed_<n>/`, grava tempo, escore final e desvios na nota e imprime o escore. Desvios sem efeito no treino (o `buffer_size` do `--pouca-ram`) são declarados sozinhos; qualquer outra diferença bloqueia a entrega, a não ser que tenha sido intencional e seja declarada com `--aceitar-desvios`.
 2. Commit (`treino: entrega <id>`), push e um PR de `treino/<id>` para o `main`.
 3. Esse PR leva só os arquivos da rodada (`sementes/` e `rodadas/<id>.json`). Não mexa em `eval_por_semente_*.csv`, `resumo.md` nem nas figuras: assim duas rodadas nunca entram em conflito, mesmo na mesma variante. O resto de `runs/` (checkpoints, outros CSVs) não entra no repositório.
 
@@ -58,5 +58,5 @@ Apague o branch (`git push origin --delete treino/<id>`) e a rodada volta a fica
 
 ## Regras
 
-- Perfil `table3` sempre, como no [`AGENTS.md`](../AGENTS.md).
+- Perfil `table3` sempre, como no [`AGENTS.md`](../AGENTS.md), pelo comando que o `comando` gera. O `conferir` e o `entregar` checam isso.
 - Sementes fixas: as da rodada. Para mais sementes, acrescente uma rodada nova em `fila-treinos.json` (por PR).
