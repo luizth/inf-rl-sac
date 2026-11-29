@@ -1,138 +1,70 @@
 {
-  "prazo_congelamento": "2026-12-04",
   "rodadas": [
     {
       "id": "standup-ii-s012",
       "prioridade": 1,
       "tarefa": "humanoidstandup",
       "variante": "no_resets",
-      "sementes": [
-        0,
-        1,
-        2
-      ],
+      "sementes": [0, 1, 2],
       "experimento": "standup_300k_ablacao",
       "pasta_docs": "docs/figures/standup_tab3_300k",
       "motivo": "Comparação central da hipótese no Standup: SAC+full (i) × sem resets (ii).",
-      "horas_estimadas": "14-16 (3 em paralelo)",
-      "situacao": "rodando",
-      "quem": "Luiz Tesch",
-      "maquina": "notebook, 6 núcleos, 15 GB",
-      "inicio": "2026-11-28",
-      "atualizado": "2026-11-28",
-      "progresso": {
-        "seed_0": 95000,
-        "seed_1": 95000,
-        "seed_2": 95000
-      },
-      "desvios": [
-        "train.buffer_size=300000 (RAM; sem efeito com 300k passos)"
-      ]
+      "tempo_estimado": "14-16 h, 3 em paralelo"
     },
     {
       "id": "standup-v-s012",
       "prioridade": 2,
       "tarefa": "humanoidstandup",
       "variante": "no_offline_steps",
-      "sementes": [
-        0,
-        1,
-        2
-      ],
+      "sementes": [0, 1, 2],
       "experimento": "standup_300k_ablacao",
       "pasta_docs": "docs/figures/standup_tab3_300k",
       "motivo": "Efeito do retreino offline após o reset no Standup: (i) × (v).",
-      "horas_estimadas": "9-11 (3 em paralelo)",
-      "situacao": "livre",
-      "quem": "",
-      "maquina": "",
-      "inicio": "",
-      "atualizado": "",
-      "progresso": {},
-      "desvios": []
+      "tempo_estimado": "9-11 h, 3 em paralelo"
     },
     {
       "id": "humanoid-ii-s4",
       "prioridade": 3,
       "tarefa": "humanoid",
       "variante": "no_resets",
-      "sementes": [
-        4
-      ],
+      "sementes": [4],
       "experimento": "humanoid_300k_ablacao",
       "pasta_docs": "docs/figures/ablation_humanoid_tab3_300k",
-      "motivo": "Completa n = 5 em (ii), igual a SAC e SAC+full. As sementes 0-3 já estão em pasta_docs.",
-      "horas_estimadas": "~10h40",
-      "situacao": "livre",
-      "quem": "",
-      "maquina": "",
-      "inicio": "",
-      "atualizado": "",
-      "progresso": {},
-      "desvios": []
+      "motivo": "Completa n = 5 em (ii), igual a SAC e SAC+full. As sementes 0-3 já estão no eval_por_semente_no_resets.csv.",
+      "tempo_estimado": "10-11 h"
     },
     {
       "id": "humanoid-v-s4",
       "prioridade": 3,
       "tarefa": "humanoid",
       "variante": "no_offline_steps",
-      "sementes": [
-        4
-      ],
+      "sementes": [4],
       "experimento": "humanoid_300k_ablacao",
       "pasta_docs": "docs/figures/ablation_humanoid_tab3_300k",
-      "motivo": "Completa n = 5 em (v). As sementes 0-3 já estão em pasta_docs.",
-      "horas_estimadas": "~7h30",
-      "situacao": "livre",
-      "quem": "",
-      "maquina": "",
-      "inicio": "",
-      "atualizado": "",
-      "progresso": {},
-      "desvios": []
+      "motivo": "Completa n = 5 em (v). As sementes 0-3 já estão no eval_por_semente_no_offline_steps.csv.",
+      "tempo_estimado": "7-8 h"
     },
     {
       "id": "standup-sacln-s012",
       "prioridade": 4,
       "tarefa": "humanoidstandup",
       "variante": "sac+layer_norm",
-      "sementes": [
-        0,
-        1,
-        2
-      ],
+      "sementes": [0, 1, 2],
       "experimento": "standup_300k_ablacao",
       "pasta_docs": "docs/figures/standup_tab3_300k",
       "motivo": "Separa a LayerNorm: o crítico do SAC diverge em 2 de 3 sementes no Standup e só o SAC+full tem LayerNorm.",
-      "horas_estimadas": "~9 (3 em paralelo)",
-      "situacao": "livre",
-      "quem": "",
-      "maquina": "",
-      "inicio": "",
-      "atualizado": "",
-      "progresso": {},
-      "desvios": []
+      "tempo_estimado": "~9 h, 3 em paralelo"
     },
     {
       "id": "humanoid-ii-s56",
       "prioridade": 5,
       "tarefa": "humanoid",
       "variante": "no_resets",
-      "sementes": [
-        5,
-        6
-      ],
+      "sementes": [5, 6],
       "experimento": "humanoid_300k_ablacao",
       "pasta_docs": "docs/figures/ablation_humanoid_tab3_300k",
       "motivo": "Só se sobrar tempo: (ii) varia de 471 a 4.469 com n = 4.",
-      "horas_estimadas": "~10h40 (2 em paralelo)",
-      "situacao": "livre",
-      "quem": "",
-      "maquina": "",
-      "inicio": "",
-      "atualizado": "",
-      "progresso": {},
-      "desvios": []
+      "tempo_estimado": "10-11 h, 2 em paralelo"
     }
   ]
 }
