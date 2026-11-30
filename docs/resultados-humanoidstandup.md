@@ -24,9 +24,9 @@ Escala da recompensa: deitado, o agente faz ~35k por episódio; de pé, ~470k. N
 | 300k | SAC | **75,6k ± 43,4k** | concluído |
 | 300k | SAC+full | **126,8k ± 4,3k** | concluído |
 | 300k | (ii) sem resets | **87,7k ± 1,2k** | concluído |
-| 300k | (v) sem passos offline | | planejado |
+| 300k | (v) sem passos offline | **136,4k ± 3,6k** | concluído |
 
-![SAC, SAC+full e sem resets no HumanoidStandup até 300k](figures/standup_tab3_300k/curves.png)
+![SAC, SAC+full e as ablações (ii) e (v) no HumanoidStandup até 300k](figures/standup_tab3_300k/curves.png)
 
 ## Resumo
 
@@ -34,8 +34,10 @@ Escala da recompensa: deitado, o agente faz ~35k por episódio; de pé, ~470k. N
 - **O SAC+full cai em cada reset e se recupera rápido.** No 1º reset volta ao valor de antes em 5k–10k passos (Humanoid: 30k–65k); no 2º, em 20k–65k (Humanoid: 40k–60k). Detalhes por semente em [`figures/standup_tab3_300k/resumo.md`](figures/standup_tab3_300k/resumo.md).
 - **O SAC+full termina à frente do SAC, mas sem significância.** 126,8k contra 75,6k, Welch p = 0,24 com 3 sementes. As três sementes do SAC+full ficam entre 121k e 131k; as do SAC, entre 44k e 137k.
 - **Sem resets (ii), o método termina abaixo do SAC+full.** 87,7k contra 126,8k, Welch p = 0,004 com 3 sementes. Até 120k as duas variantes são idênticas, porque só se separam no 1º reset. Depois, o (ii) não tem as quedas dos resets, mas a média fica entre ~75k e ~100k, enquanto o SAC+full chega a 120k–145k. As três sementes do (ii) terminam entre 87k e 89k. Contra o SAC, a diferença não é significativa (p = 0,73).
-- **O crítico do SAC diverge em 2 de 3 sementes.** O Q médio previsto chega a 6,6·10¹⁰ e 3,1·10⁸, contra uma escala plausível de 10⁴–2·10⁵. São as duas sementes com escore baixo; a terceira, sem divergência, termina com 137k. O SAC+full e o sem resets ficam na escala plausível nas três ([`figures/standup_tab3_300k/critico.png`](figures/standup_tab3_300k/critico.png)).
-- **Leitura.** Com o mesmo corpo e a mesma dimensão do Humanoid, o efeito dos resets se inverte. No Humanoid, tirar os resets leva o método ao nível do SAC, acima do SAC+full mas sem significância (p = 0,48). No Standup, tirar os resets piora o resultado (p = 0,004). A dimensão, sozinha, não explica a perda do Humanoid. Ressalva: sem reset, $\mathcal D_{\pi_o}$ nunca é descartado e ocupa metade de cada batch até o fim, então a diferença entre SAC+full e (ii) mistura os resets com esse descarte. A LayerNorm ainda não está separada: SAC + LayerNorm faria isso.
+- **Sem os passos offline (v), o método termina no nível do SAC+full.** 136,4k contra 126,8k, Welch p = 0,076 com 3 sementes, sem significância. Até 120k as duas variantes são idênticas. Sem a rajada de 6.400 updates, a primeira avaliação depois de cada reset fica mais baixa (28k–41k, contra 39k–60k no SAC+full), mas o retorno volta ao valor de antes num prazo parecido. As três sementes terminam entre 133k e 141k. O (v) fica acima do sem resets (p = 0,001); contra o SAC, a diferença não é significativa (p = 0,19).
+- **O crítico do SAC diverge em 2 de 3 sementes.** O Q médio previsto chega a 6,6·10¹⁰ e 3,1·10⁸, contra uma escala plausível de 10⁴–2·10⁵. São as duas sementes com escore baixo; a terceira, sem divergência, termina com 137k. O SAC+full, o sem resets e o sem passos offline ficam na escala plausível nas três ([`figures/standup_tab3_300k/critico.png`](figures/standup_tab3_300k/critico.png)).
+- **Leitura.** Com o mesmo corpo e a mesma dimensão do Humanoid, o efeito dos resets se inverte. No Humanoid, tirar os resets leva o método ao nível do SAC, acima do SAC+full mas sem significância (p = 0,48). No Standup, tirar os resets piora o resultado (p = 0,004). A dimensão, sozinha, não explica a perda do Humanoid. A rajada offline depois do reset não muda o resultado em nenhuma das duas tarefas: sem ela, o método fica no nível do SAC+full (Humanoid p = 0,46; Standup p = 0,076). Então o ganho do SAC+full sobre o (ii) no Standup não vem desse retreino. Ressalva: sem reset, $\mathcal D_{\pi_o}$ nunca é descartado e ocupa metade de cada batch até o fim; o SAC+full e o (v) o descartam no 1º reset. As diferenças contra o (ii) misturam os resets com esse descarte. A LayerNorm ainda não está separada: SAC + LayerNorm faria isso.
+- **Comparações múltiplas.** Com a correção de Holm para as 6 comparações entre as quatro variantes, as duas diferenças significativas continuam abaixo de 0,05: (v) × (ii) 0,007 e SAC+full × (ii) 0,018.
 
 ## Tempo de treinamento
 
@@ -46,8 +48,9 @@ Notebook com 6 núcleos físicos e 15 GB de RAM, só CPU, 1 thread por execuçã
 | SAC, 300k | ~31,0k–31,9k s (~8h40) |
 | SAC+full, 300k | ~42,1k–42,2k s (~11h45) |
 | sem resets (ii), 300k | ~49,6k–49,9k s (~13h50, 3 em paralelo) |
+| sem passos offline (v), 300k | ~36,4k–36,7k s (~10h10, 3 em paralelo) |
 
-O SAC+full é mais lento até o 1º reset (512 transições online + 512 offline por batch); depois do descarte de $\mathcal D_{\pi_o}$ fica perto do SAC. Sem resets (ii), o batch offline fica até o fim, e a execução é a mais cara. Com 3 execuções gravando checkpoint ao mesmo tempo no fim do treino (~1,2 GB cada), uma delas falhou por falta de memória; retomar do checkpoint resolve.
+O SAC+full é mais lento até o 1º reset (512 transições online + 512 offline por batch); depois do descarte de $\mathcal D_{\pi_o}$ fica perto do SAC. Sem resets (ii), o batch offline fica até o fim, e a execução é a mais cara. O (ii) e o (v) rodaram 3 em paralelo, e o SAC e o SAC+full, até 6: a comparação de tempo entre os dois grupos não é direta. Com 3 execuções gravando checkpoint ao mesmo tempo no fim do treino (~1,2 GB cada), uma delas falhou por falta de memória; retomar do checkpoint resolve.
 
 ## Reprodução
 
@@ -57,7 +60,7 @@ HF_HUB_DISABLE_XET=1 OMP_NUM_THREADS=1 uv run saclab ablation --env humanoidstan
   --root runs --set train.total_steps=300000 train.buffer_size=300000 train.checkpoint_every=5000
 ```
 
-O mesmo comando retoma do último checkpoint. A ablação usa `--name standup_300k_ablacao --variants no_resets` (e depois `no_offline_steps`).
+O mesmo comando retoma do último checkpoint. A ablação usa `--name standup_300k_ablacao`, com `--variants no_resets` e `--variants no_offline_steps`.
 
 ## Mudanças no código
 
