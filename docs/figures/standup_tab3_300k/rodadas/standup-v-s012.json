@@ -3,13 +3,25 @@
   "quem": "Luiz Tesch",
   "maquina": "notebook, 6 núcleos, 15 GB, Windows",
   "inicio": "2026-11-29",
-  "atualizado": "2026-11-29",
+  "atualizado": "2026-11-30",
   "commit": "4d192f4",
   "progresso": {
-    "seed_0": 0,
-    "seed_1": 0,
-    "seed_2": 0
+    "seed_0": "concluída",
+    "seed_1": "concluída",
+    "seed_2": "concluída"
   },
-  "desvios": [],
-  "observacoes": ""
+  "desvios": [
+    "train.buffer_size=300000 (sem efeito com 300000 passos: o buffer nunca enche)"
+  ],
+  "observacoes": "Até 120k os retornos são idênticos aos do SAC+full nas mesmas sementes, como esperado: as duas variantes só se separam no primeiro reset, em 125k. Pausado em 29/11, 16h50, com as sementes em 152k, 153k e 155k, e retomado em 30/11, 01h52, dos checkpoints de 150k, 150k e 155k; os passos depois do checkpoint foram refeitos.",
+  "wall_time_s": {
+    "seed_0": 36714,
+    "seed_1": 36570,
+    "seed_2": 36426
+  },
+  "escore_final": {
+    "seed_0": 135235.1,
+    "seed_1": 132622.3,
+    "seed_2": 141235.6
+  }
 }
