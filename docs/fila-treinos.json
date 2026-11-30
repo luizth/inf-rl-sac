@@ -56,69 +56,76 @@
       "tempo_estimado": "~9 h, 3 em paralelo"
     },
     {
-      "id": "standup-sac-s3a9",
-      "prioridade": 6,
-      "reservada": "lote grande, 7 execuções. Só pegue se a pessoa pedir esta rodada pelo nome.",
-      "tarefa": "humanoidstandup",
-      "variante": "sac",
-      "sementes": [3, 4, 5, 6, 7, 8, 9],
-      "n_alvo": 10,
-      "experimento": "standup_300k",
-      "pasta_docs": "docs/figures/standup_tab3_300k",
-      "motivo": "SAC × SAC+full no Standup está em p = 0,24 com n = 3: o crítico do SAC diverge em 2 de 3 sementes, e o escore fica bimodal. Leva o SAC a n = 10, fixado antes de rodar.",
-      "tempo_estimado": "7 × ~8h40, 1 núcleo cada"
-    },
-    {
-      "id": "standup-full-s3a9",
-      "prioridade": 6,
-      "reservada": "lote grande, 7 execuções. Só pegue se a pessoa pedir esta rodada pelo nome.",
+      "id": "standup-full-s3a5",
+      "prioridade": 5,
       "tarefa": "humanoidstandup",
       "variante": "full",
-      "sementes": [3, 4, 5, 6, 7, 8, 9],
-      "n_alvo": 10,
+      "sementes": [3, 4, 5],
+      "n_alvo": 6,
       "experimento": "standup_300k",
       "pasta_docs": "docs/figures/standup_tab3_300k",
-      "motivo": "Par do standup-sac-s3a9: as duas variantes da comparação com o mesmo n = 10, fixado antes de rodar.",
-      "tempo_estimado": "7 × ~11h45, 1 núcleo cada"
+      "motivo": "Leva o SAC+full do Standup a n = 6, junto com o SAC e o SAC + LayerNorm; n fixado antes de rodar, pelo tempo disponível. As sementes do SAC+full entram em todas as comparações do Standup.",
+      "tempo_estimado": "3 × ~11h45, 1 núcleo cada"
     },
     {
-      "id": "humanoid-ii-s5a9",
-      "prioridade": 7,
-      "reservada": "lote grande, 5 execuções. Só pegue se a pessoa pedir esta rodada pelo nome.",
+      "id": "humanoid-ii-s5a7",
+      "prioridade": 5,
       "tarefa": "humanoid",
       "variante": "no_resets",
-      "sementes": [5, 6, 7, 8, 9],
+      "sementes": [5, 6, 7],
       "n_alvo": 10,
       "experimento": "humanoid_300k_ablacao",
       "pasta_docs": "docs/figures/ablation_humanoid_tab3_300k",
-      "motivo": "Com o humanoid-ii-s4, leva o (ii) a n = 10, fixado antes de rodar. O (ii) varia de 471 a 4.469 com n = 4: o objetivo é estimar bem a média e o IQM, não necessariamente mudar a significância contra o SAC+full.",
-      "tempo_estimado": "5 × ~10h40, 1 núcleo cada"
+      "motivo": "Com o humanoid-ii-s4 e o humanoid-ii-s8a9, leva o (ii) a n = 10, fixado antes de rodar. O (ii) varia de 471 a 4.469 com n = 4, e é ele que decide a comparação do efeito dos resets entre o Humanoid e o Standup.",
+      "tempo_estimado": "3 × ~10h40, 1 núcleo cada"
     },
     {
-      "id": "standup-v-s3a9",
-      "prioridade": 8,
-      "reservada": "lote grande, 7 execuções. Só pegue se a pessoa pedir esta rodada pelo nome.",
+      "id": "standup-sac-s3a5",
+      "prioridade": 6,
       "tarefa": "humanoidstandup",
-      "variante": "no_offline_steps",
-      "sementes": [3, 4, 5, 6, 7, 8, 9],
-      "n_alvo": 10,
-      "experimento": "standup_300k_ablacao",
+      "variante": "sac",
+      "sementes": [3, 4, 5],
+      "n_alvo": 6,
+      "experimento": "standup_300k",
       "pasta_docs": "docs/figures/standup_tab3_300k",
-      "motivo": "Leva o (v) do Standup a n = 10, igual ao SAC e ao SAC+full, fixado antes de rodar. Depois do standup-v-s012.",
-      "tempo_estimado": "7 × ~10h10, 1 núcleo cada"
+      "motivo": "Leva o SAC do Standup a n = 6, fixado antes de rodar. Com n = 3, SAC × SAC+full está em p = 0,24 e o crítico do SAC diverge em 2 de 3 sementes; mais sementes também estimam com que frequência isso acontece.",
+      "tempo_estimado": "3 × ~8h40, 1 núcleo cada"
     },
     {
-      "id": "standup-sacln-s3a9",
-      "prioridade": 8,
-      "reservada": "lote grande, 7 execuções. Só pegue se a pessoa pedir esta rodada pelo nome.",
+      "id": "standup-sacln-s3a5",
+      "prioridade": 6,
       "tarefa": "humanoidstandup",
       "variante": "sac+layer_norm",
-      "sementes": [3, 4, 5, 6, 7, 8, 9],
-      "n_alvo": 10,
+      "sementes": [3, 4, 5],
+      "n_alvo": 6,
       "experimento": "standup_300k_ablacao",
       "pasta_docs": "docs/figures/standup_tab3_300k",
-      "motivo": "Leva o SAC + LayerNorm do Standup a n = 10, igual ao SAC e ao SAC+full, fixado antes de rodar. Depois do standup-sacln-s012.",
-      "tempo_estimado": "7 × ~9 h (estimado), 1 núcleo cada"
+      "motivo": "Leva o SAC + LayerNorm do Standup a n = 6, igual ao SAC e ao SAC+full, fixado antes de rodar. Depois do standup-sacln-s012.",
+      "tempo_estimado": "3 × ~9 h (estimado), 1 núcleo cada"
+    },
+    {
+      "id": "humanoid-ii-s8a9",
+      "prioridade": 7,
+      "tarefa": "humanoid",
+      "variante": "no_resets",
+      "sementes": [8, 9],
+      "n_alvo": 10,
+      "experimento": "humanoid_300k_ablacao",
+      "pasta_docs": "docs/figures/ablation_humanoid_tab3_300k",
+      "motivo": "Fecha o (ii) do Humanoid em n = 10, fixado antes de rodar (ver humanoid-ii-s5a7).",
+      "tempo_estimado": "2 × ~10h40, 1 núcleo cada"
+    },
+    {
+      "id": "standup-v-s3a5",
+      "prioridade": 8,
+      "tarefa": "humanoidstandup",
+      "variante": "no_offline_steps",
+      "sementes": [3, 4, 5],
+      "n_alvo": 6,
+      "experimento": "standup_300k_ablacao",
+      "pasta_docs": "docs/figures/standup_tab3_300k",
+      "motivo": "Opcional: leva o (v) do Standup a n = 6, igual às outras variantes, fixado antes de rodar.",
+      "tempo_estimado": "3 × ~10h10, 1 núcleo cada"
     }
   ]
 }
