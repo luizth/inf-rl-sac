@@ -49,7 +49,7 @@ Apague o branch (`git push origin --delete treino/<id>`) e a rodada volta a fica
 | SAC (`sac`) | Humanoid ~5 h (4 vCPUs); Standup ~8h40 (notebook, 6 em paralelo) | |
 | SAC+full (`full`) | Humanoid ~7 h; Standup ~11h45 | |
 | sem resets (`no_resets`, ii) | Humanoid ~10h40; Standup ~13h50 (3 em paralelo) | A mais cara: batch offline até o fim |
-| sem passos offline (`no_offline_steps`, v) | Humanoid ~7h30 | |
+| sem passos offline (`no_offline_steps`, v) | Humanoid ~7h30; Standup ~10h10 (3 em paralelo) | |
 | SAC + LayerNorm (`sac+layer_norm`) | ~5–6 h no Humanoid (estimado) | |
 
 - **Um núcleo por execução** (`OMP_NUM_THREADS=1`).

@@ -105,7 +105,7 @@
       "experimento": "standup_300k_ablacao",
       "pasta_docs": "docs/figures/standup_tab3_300k",
       "motivo": "Leva o (v) do Standup a n = 10, igual ao SAC e ao SAC+full, fixado antes de rodar. Depois do standup-v-s012.",
-      "tempo_estimado": "7 × ~9-11 h (estimado), 1 núcleo cada"
+      "tempo_estimado": "7 × ~10h10, 1 núcleo cada"
     },
     {
       "id": "standup-sacln-s3a9",
