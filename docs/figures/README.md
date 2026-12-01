@@ -39,4 +39,4 @@ ablation_humanoid_tab3_300k/
 SAC, SAC+full e as ablações (ii) sem resets e (v) sem passos offline no Humanoid, 300k passos (preliminar, n=4 nas ablações).
 
 standup_tab3_300k/
-SAC, SAC+full e as ablações sem resets (ii) e sem passos offline (v) da Tab. 3 no HumanoidStandup, 300k passos, 3 sementes: escores por semente, resets, estabilidade do crítico e curvas. Sementes entregues pelo guia de treinos em `sementes/` e notas das rodadas em `rodadas/`. Resumo em [`../resultados-humanoidstandup.md`](../resultados-humanoidstandup.md).
+SAC, SAC+full, as ablações sem resets (ii) e sem passos offline (v) e o SAC + LayerNorm da Tab. 3 no HumanoidStandup, 300k passos, 3 sementes: escores por semente, resets, estabilidade do crítico e curvas. Sementes entregues pelo guia de treinos em `sementes/` e notas das rodadas em `rodadas/`. Resumo em [`../resultados-humanoidstandup.md`](../resultados-humanoidstandup.md).
