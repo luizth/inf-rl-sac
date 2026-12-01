@@ -101,7 +101,7 @@
       "experimento": "standup_300k_ablacao",
       "pasta_docs": "docs/figures/standup_tab3_300k",
       "motivo": "Leva o SAC + LayerNorm do Standup a n = 6, igual ao SAC e ao SAC+full, fixado antes de rodar. Depois do standup-sacln-s012.",
-      "tempo_estimado": "3 × ~9 h (estimado), 1 núcleo cada"
+      "tempo_estimado": "3 × ~7h50, 1 núcleo cada"
     },
     {
       "id": "humanoid-ii-s8a9",
