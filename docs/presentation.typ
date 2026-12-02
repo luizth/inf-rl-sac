@@ -70,15 +70,17 @@
       columns: (566pt, 1fr),
       column-gutter: 22pt,
       align: top + left,
-      image("figures/sac_humanoid/curves_300k_sac_full_ablation_2seeds.png",
+      image("figures/ablation_humanoid_tab3_300k/sac_ablation_n4.png",
         width: 100%,
-        alt: "Humanoid-v5 evaluation returns through 300k environment steps for SAC, SAC+full, and ablations without resets or without recovery updates. Returns drop sharply at the marked resets."),
+        alt: "Humanoid-v5 evaluation returns through 300k steps, with four seeds per variant. SAC+full and the variant without a replay burst drop at 125k and 225k."),
       [
-        *Both reset variants lose return at the marked resets.*
+        *Both reset variants lose return at 125k and 225k.*
 
-        #note[Purple shows the reset-free variant that also does not perform replay burst. Green shows resets with zero recovery updates.]
+        #note[Final scores (270k–300k) \
+          No resets (ii) · 2,517 ± 1,417 \
+          No replay burst (v) · 1,733 ± 199]
 
-        #note[Lines show two-seed means. Bands show ±1 SD.]
+        #note[Means and SDs use seeds 0–3. Bands show ±1 SD.]
       ],
     )
   ])

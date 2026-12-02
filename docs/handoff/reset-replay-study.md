@@ -2,7 +2,9 @@
 
 ## Research question
 
-Does a hard reset hurt SAC+full more at a higher replay ratio, and does that pattern recur across control tasks? The Humanoid reproduction motivates the question. The new study tests it on benchmarks outside the original Appendix G. Measure training stability through evaluation return, goal success, and recovery after a reset. [Paper, §3.3 and Appendix G](../paper/sestini2026_text.txt) · [Study slides](../presentation/reset-replay-study.typ)
+Does a hard reset hurt SAC+full more at a higher replay ratio, and does that pattern recur across control tasks? The new study tests this on benchmarks outside the original Appendix G. Measure training stability through evaluation return, goal success, and recovery after a reset. [Paper, §3.3 and Appendix G](../paper/sestini2026_text.txt) · [Study slides](../presentation.typ)
+
+In the 300k-step Humanoid-v5 reproduction at replay ratio 1, both variants with resets lost return after the resets at 125k and 225k. Across four seeds per ablation, the final scores (mean ± SD, evaluations from 270k to 300k) were 2,517 ± 1,417 without resets and 1,733 ± 199 without the post-reset replay burst. The reset-free variant also kept external offline data throughout training. The follow-up varies the replay ratio and matches offline-data exposure to isolate the reset effect. [Humanoid results](../resultados-humanoid.md)
 
 ## Benchmarks
 

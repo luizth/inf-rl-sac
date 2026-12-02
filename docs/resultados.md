@@ -316,6 +316,8 @@ Mesmo protocolo do Hopper (perfil `table3`, γ = 0,997, 100k passos, 25k ações
 
 **Tentativas de aproximar o SAC do paper.** Uma varredura de γ, aquecimento, replay ratio, hiperparâmetros do SAC padrão e versão do ambiente chega a 694 ± 57 (SAC padrão no `Humanoid-v4`), ainda cerca de 3× abaixo de 2059. Com 300k passos, o SAC padrão termina em 2610 ± 504 e passa de 2059 a partir de 245k: o valor do paper corresponde ao nosso SAC com cerca de 250k passos. O SAC da Tab. 3, sem modificações, chega a 2685 ± 341 em 300k (passa de 2059 a partir de 235k), e o método completo, com os resets em 125k e 225k, a 1860 ± 232 (p = 0,005). Resumo em [`resultados-humanoid.md`](resultados-humanoid.md) e detalhes em [`sac-humanoid.md`](sac-humanoid.md).
 
+**Ablações em 300k.** Com quatro sementes por ablação, o escore médio das avaliações de 270k a 300k foi 2517 ± 1417 sem resets (ii) e 1733 ± 199 sem os passos offline pós-reset (v). Em relação a SAC+full, os testes de Welch deram p = 0,48 e p = 0,46, respectivamente. As duas variantes com resets perderam retorno em 125k e 225k. [Curvas e escores por semente](resultados-humanoid.md)
+
 ### Tempo de execução
 
 Rodou neste container (4 vCPU, 4 processos com 1 thread cada), com checkpoints a cada 10k passos. Não houve queda durante a execução, então nenhuma retomada foi necessária.

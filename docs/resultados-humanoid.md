@@ -13,15 +13,17 @@ Configuração do agente e hiperparâmetros da Tab. 3 do paper (perfil `table3`)
 | 300k | (ii) sem resets | — | **2516,9 ± 1417,1** | 2563,9 [471,2; 4468,5] | — |
 | 300k | (v) sem passos offline | — | **1733,2 ± 198,9** | 1697,6 [1492,1; 2045,5] | — |
 
-![SAC, SAC+full e ablações até 300k](figures/ablation_humanoid_tab3_300k/curves.png)
+![Retorno de avaliação de SAC, SAC+full e ablações até 300k, com quatro sementes por variante](figures/ablation_humanoid_tab3_300k/sac_ablation_n4.png)
+
+O gráfico usa quatro sementes por variante para comparar as curvas no mesmo subconjunto (sementes 0–3). As faixas mostram ±1 desvio padrão. A tabela usa todas as sementes disponíveis, cinco para SAC e SAC+full e quatro para cada ablação. [Escores por semente](figures/ablation_humanoid_tab3_300k/resumo.md)
 
 ## Resumo
 
 - **100k: o método se reproduz, o SAC não.** O SAC+full fica igual ao paper; o SAC fica em 27% dos 2059 do paper. Entre si, os dois empatam (p = 0,20). Com 25k ações aleatórias e RR 1, há só 75k passos de gradiente, e nenhum reset acontece.
 - **300k: o SAC chega ao valor do paper.** Sem nenhuma modificação, o SAC passa de 2059 em 235k passos e termina em 2685. O valor do paper corresponde ao nosso SAC com ~250k passos.
 - **300k: o SAC+full fica abaixo do SAC** (p = 0,005). Os dois hard resets, em 125k e 225k, derrubam o retorno para ~100–380; o método só passa de 2059 em 290k.
-- **Ablações em 300k: a perda vem dos resets.** Sem resets (ii), o método volta ao nível do SAC (p = 0,85), com variância alta: 4469 / 471 / 2433 / 2694. Sem os 6.400 passos offline (v), fica igual ao SAC+full (p = 0,46) e abaixo do SAC (p = 0,003): a rajada não ajuda a recuperar do reset. (ii) contra SAC+full não é significativo (p = 0,48).
-- **Conclusão.** A diferença entre a reprodução e o paper no SAC vem do orçamento de passos, não da configuração. No orçamento em que os resets acontecem, o método completo fica abaixo do SAC, e são os resets que o derrubam; sem eles, o método empata com o SAC, sem superá-lo.
+- **Ablações em 300k.** Sem resets (ii), o escore médio se aproxima do SAC (p = 0,85), com alta dispersão entre as quatro sementes (471 a 4469) e evidência inconclusiva de melhora sobre SAC+full (p = 0,48). Sem os 6.400 passos offline (v), o escore fica abaixo do SAC (p = 0,003) e a diferença em relação a SAC+full é inconclusiva (p = 0,46).
+- **Conclusão.** Aumentar o orçamento para 300k permite que o SAC da Tab. 3 alcance o escore do paper. As duas variantes com resets perdem retorno logo após as reinicializações. A ablação sem resets também mantém os dados offline até o fim, então a comparação combina mudanças nos resets e na exposição a esses dados.
 
 O SAC+full em 100k é o trecho de 90k–100k da execução de 300k, já com a correção da semente do `OfflineDataHook`. A primeira reprodução, anterior à correção, deu 549,4 ± 53,9 (p = 0,15).
 
