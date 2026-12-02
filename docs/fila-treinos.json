@@ -65,7 +65,7 @@
       "experimento": "humanoid_300k_ablacao",
       "pasta_docs": "docs/figures/ablation_humanoid_tab3_300k",
       "motivo": "Isola os resets no Humanoid: SAC mais resets e rajada offline, sem LayerNorm e sem dados offline, contra o SAC nas mesmas sementes (n = 5, fixado antes de rodar). Até o 1º reset deve ser idêntico ao SAC. Comparações fixadas antes de rodar: escore final (270k–300k) e média de 200k a 220k, antes do 2º reset. Acrescentada depois do SAC + LayerNorm no Standup, que mostrou que o (ii) mistura a falta de resets com manter D_πo no batch.",
-      "tempo_estimado": "3 × ~5–6 h (estimado), 1 núcleo cada"
+      "tempo_estimado": "3 × ~7h30, 1 núcleo cada"
     },
     {
       "id": "humanoid-rs-s34",
@@ -77,7 +77,7 @@
       "experimento": "humanoid_300k_ablacao",
       "pasta_docs": "docs/figures/ablation_humanoid_tab3_300k",
       "motivo": "Completa o SAC + resets do Humanoid em n = 5, igual ao SAC (ver humanoid-rs-s012).",
-      "tempo_estimado": "2 × ~5–6 h (estimado), 1 núcleo cada"
+      "tempo_estimado": "2 × ~7h30, 1 núcleo cada"
     },
     {
       "id": "standup-iii-s012",
