@@ -40,7 +40,7 @@
   #set par(leading: 0.5em)
   #v(1fr)
   #block(spacing: 0pt, text(size: 46pt, weight: "bold")[
-    How do hard resets and \ replay bursts affect learning?
+    How do hard resets and \ high replay ratio affect learning?
   ])
   #v(27pt)
   #line(length: 58pt, stroke: 2pt + rgb("#A8C8EB"))
