@@ -1,0 +1,68 @@
+{
+  "env_key": "humanoid",
+  "variant": "no_offline_steps",
+  "sac": {
+    "gamma": 0.997,
+    "tau": 0.005,
+    "actor_lr": 0.0005,
+    "critic_lr": 0.0005,
+    "alpha_lr": 0.0005,
+    "init_alpha": 1.0,
+    "autotune_alpha": true,
+    "target_entropy": null,
+    "log_std_bounds": [
+      -5.0,
+      2.0
+    ],
+    "actor_net": {
+      "hidden_sizes": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "layer_norm": true
+    },
+    "critic_net": {
+      "hidden_sizes": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "layer_norm": true
+    }
+  },
+  "train": {
+    "total_steps": 300000,
+    "warmup_steps": 25000,
+    "batch_size": 512,
+    "replay_ratio": 1,
+    "buffer_size": 300000,
+    "eval_every": 5000,
+    "eval_episodes": 10,
+    "log_updates_every": 500,
+    "seed": 4,
+    "device": "cpu",
+    "save_artifacts": false,
+    "checkpoint_every": 5000
+  },
+  "method": {
+    "components": [
+      "curriculum",
+      "layer_norm",
+      "offline_data",
+      "resets"
+    ],
+    "offline_batch_size": 512,
+    "offline_episodes": 0,
+    "drop_offline_after_first_reset": true,
+    "drop_before_burst": true,
+    "reset_interval": 100000,
+    "offline_steps": 6400,
+    "reset_temperature": false,
+    "curriculum_threshold": 0.7,
+    "curriculum_window": 20,
+    "max_steps_per_phase": null
+  }
+}
