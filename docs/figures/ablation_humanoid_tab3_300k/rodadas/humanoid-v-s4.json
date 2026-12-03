@@ -3,10 +3,10 @@
   "quem": "Artur",
   "maquina": "Windows 11 Home; 12 CPUs logicos; 15.6 GiB RAM total, cerca de 2.5 GiB livres na verificacao; workers=1; pouca RAM",
   "inicio": "2026-11-30",
-  "atualizado": "2026-12-02",
+  "atualizado": "2026-12-03",
   "commit": "0befb74",
   "progresso": {
-    "seed_4": 110000
+    "seed_4": 275000
   },
   "desvios": [],
   "observacoes": ""
