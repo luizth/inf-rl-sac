@@ -1,11 +1,13 @@
-"""SAC, SAC+full e as ablações (ii) no_resets e (v) no_offline_steps no Humanoid, 300k passos.
+"""SAC, SAC+full, as ablações (ii) no_resets e (v) no_offline_steps e o SAC só com resets
+(sac+resets+reset_offline_steps) no Humanoid, 300k passos.
 
     uv run python scripts/plot_humanoid_300k_ablation.py [--runs runs/ablation_humanoid_tab3_300k]
 
 SAC e SAC+full vêm dos CSVs por semente em docs/figures/*_humanoid_tab3_300k/ (as execuções
-brutas não estão no repo). As ablações vêm das execuções em --runs, incluindo as que ainda não
-terminaram (resultado preliminar). Gera em docs/figures/ablation_humanoid_tab3_300k/:
-curves.png e eval_por_semente_<variante>.csv, e imprime a tabela do resumo.md.
+brutas não estão no repo). Cada ablação vem das execuções em --runs, incluindo as que ainda não
+terminaram (resultado preliminar), e nesse caso o eval_por_semente_<variante>.csv é refeito; sem
+execuções em --runs, vem desse CSV, já gravado pelo script ou pelo `fila_treinos.py juntar`.
+Gera docs/figures/ablation_humanoid_tab3_300k/curves.png e imprime a tabela do resumo.md.
 """
 
 from __future__ import annotations
@@ -32,7 +34,14 @@ VARIANTS = {  # ordem fixa: cor segue a variante
     "full": ("SAC+full (i)", "#2a78d6"),
     "no_resets": ("sem resets (ii)", "#eb6834"),
     "no_offline_steps": ("sem passos offline (v)", "#1baf7a"),
+    "sac+resets+reset_offline_steps": ("só resets (SAC + resets)", "#c42b8a"),
 }
+ABLATIONS = ("no_resets", "no_offline_steps", "sac+resets+reset_offline_steps")
+
+
+def wide_csv(variant: str) -> Path:
+    """Mesmo nome que o `fila_treinos.py juntar` usa: '+' vira '_mais_'."""
+    return OUT / f"eval_por_semente_{variant.replace('+', '_mais_')}.csv"
 
 
 def read_wide(path: Path) -> tuple[np.ndarray, dict[int, np.ndarray]]:
@@ -95,15 +104,18 @@ def main() -> None:
     for v in ("sac", "full"):
         data[v] = read_wide(FIG / f"{v}_humanoid_tab3_300k" / "eval_por_semente.csv")
         status[v] = "concluído"
-    for v in ("no_resets", "no_offline_steps"):
+    for v in ABLATIONS:
         steps, curves, done = read_runs(Path(args.runs) / v)
-        if not curves:
+        if curves:
+            write_wide(wide_csv(v), steps, curves)
+            finished = all(done.values())
+        elif wide_csv(v).exists():
+            steps, curves = read_wide(wide_csv(v))
+            finished = steps[-1] >= 300_000
+        else:
             continue
         data[v] = (steps, curves)
-        write_wide(OUT / f"eval_por_semente_{v}.csv", steps, curves)
-        status[v] = (
-            "concluído" if all(done.values()) else f"em andamento ({int(steps[-1]) // 1000}k)"
-        )
+        status[v] = "concluído" if finished else f"em andamento ({int(steps[-1]) // 1000}k)"
 
     plt.rcParams.update(
         {

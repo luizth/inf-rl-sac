@@ -1,0 +1,27 @@
+{
+  "id": "humanoid-rs-s012",
+  "quem": "Luiz Tesch",
+  "maquina": "notebook, 6 núcleos, 15 GB, Windows",
+  "inicio": "2026-12-02",
+  "atualizado": "2026-12-02",
+  "commit": "4fd96ba",
+  "progresso": {
+    "seed_0": "concluída",
+    "seed_1": "concluída",
+    "seed_2": "concluída"
+  },
+  "desvios": [
+    "train.buffer_size=300000 (sem efeito com 300000 passos: o buffer nunca enche)"
+  ],
+  "observacoes": "Rodou sem interrupção, na primeira tentativa, de 02/12, 00h25, a 02/12, 07h55, 3 em paralelo. Até 25k as avaliações são idênticas às do SAC nas mesmas sementes; a partir de 30k, já com o treino, elas se separam, embora as duas variantes só difiram a partir do 1º reset. A amostragem do replay buffer usa o número de transições guardadas e não a capacidade, então a diferença não vem do buffer menor; o mais provável é diferença numérica entre máquinas ou execuções. Resets em 125k e 225k, cada um seguido de 6400 passos de gradiente sem interação; sem D_πo, esse burst usa só o buffer online. O retorno cai de 680–783 para 199–336 no 1º reset e de 1075–2372 para 308–466 no 2º. O crítico não diverge: o maior Q médio previsto fica entre 568 e 637.",
+  "wall_time_s": {
+    "seed_0": 26816,
+    "seed_1": 26961,
+    "seed_2": 27000
+  },
+  "escore_final": {
+    "seed_0": 1212.4,
+    "seed_1": 1522.0,
+    "seed_2": 1923.9
+  }
+}

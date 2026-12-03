@@ -1,6 +1,6 @@
 # Humanoid: resultados da Tab. 4
 
-Configuração do agente e hiperparâmetros da Tab. 3 do paper (perfil `table3`), `Humanoid-v5`, 5 sementes (4 nas ablações). Escore final: média das avaliações nos últimos 10% do treino; ± é o desvio padrão.
+Configuração do agente e hiperparâmetros da Tab. 3 do paper (perfil `table3`), `Humanoid-v5`, 5 sementes (4 nas ablações (ii) e (v), 3 no SAC só com resets). Escore final: média das avaliações nos últimos 10% do treino; ± é o desvio padrão.
 
 ## Resultados
 
@@ -12,10 +12,11 @@ Configuração do agente e hiperparâmetros da Tab. 3 do paper (perfil `table3`)
 | 300k | SAC+full | — | **1859,7 ± 231,6** | 1827,2 [1622,4; 2150,7] | — |
 | 300k | (ii) sem resets | — | **2516,9 ± 1417,1** | 2563,9 [471,2; 4468,5] | — |
 | 300k | (v) sem passos offline | — | **1733,2 ± 198,9** | 1697,6 [1492,1; 2045,5] | — |
+| 300k | SAC só com resets | — | **1552,8 ± 291,3** | 1552,8 [1212,4; 1923,9] | — |
 
 ![Retorno de avaliação de SAC, SAC+full e ablações até 300k, com quatro sementes por variante](figures/ablation_humanoid_tab3_300k/sac_ablation_n4.png)
 
-O gráfico usa quatro sementes por variante para comparar as curvas no mesmo subconjunto (sementes 0–3). As faixas mostram ±1 desvio padrão. A tabela usa todas as sementes disponíveis, cinco para SAC e SAC+full e quatro para cada ablação. [Escores por semente](figures/ablation_humanoid_tab3_300k/resumo.md)
+O gráfico usa quatro sementes por variante para comparar as curvas no mesmo subconjunto (sementes 0–3). As faixas mostram ±1 desvio padrão. A tabela usa todas as sementes disponíveis, cinco para SAC e SAC+full, quatro para (ii) e (v) e três para o SAC só com resets. O [gráfico com todas as variantes e sementes](figures/ablation_humanoid_tab3_300k/curves.png) inclui o SAC só com resets. [Escores por semente](figures/ablation_humanoid_tab3_300k/resumo.md)
 
 ## Resumo
 
@@ -23,7 +24,8 @@ O gráfico usa quatro sementes por variante para comparar as curvas no mesmo sub
 - **300k: o SAC chega ao valor do paper.** Sem nenhuma modificação, o SAC passa de 2059 em 235k passos e termina em 2685. O valor do paper corresponde ao nosso SAC com ~250k passos.
 - **300k: o SAC+full fica abaixo do SAC** (p = 0,005). Os dois hard resets, em 125k e 225k, derrubam o retorno para ~100–380; o método só passa de 2059 em 290k.
 - **Ablações em 300k.** Sem resets (ii), o escore médio se aproxima do SAC (p = 0,85), com alta dispersão entre as quatro sementes (471 a 4469) e evidência inconclusiva de melhora sobre SAC+full (p = 0,48). Sem os 6.400 passos offline (v), o escore fica abaixo do SAC (p = 0,003) e a diferença em relação a SAC+full é inconclusiva (p = 0,46).
-- **Conclusão.** Aumentar o orçamento para 300k permite que o SAC da Tab. 3 alcance o escore do paper. As duas variantes com resets perdem retorno logo após as reinicializações. A ablação sem resets também mantém os dados offline até o fim, então a comparação combina mudanças nos resets e na exposição a esses dados.
+- **300k: os resets sozinhos reproduzem a queda.** O SAC só com resets (hard resets e burst de 6.400 passos, sem D_πo, LayerNorm nem currículo, n = 3) termina abaixo do SAC (−1132 [−1838; −426], p = 0,010) e não se distingue do SAC+full (p = 0,28). Na média de 200k a 220k, antes do 2º reset, empata com o SAC (+35, p = 0,93). As duas comparações com o SAC foram fixadas antes de rodar.
+- **Conclusão.** Aumentar o orçamento para 300k permite que o SAC da Tab. 3 alcance o escore do paper. As variantes com resets perdem retorno logo após as reinicializações. A ablação sem resets também mantém os dados offline até o fim, então sozinha ela combina mudanças nos resets e na exposição a esses dados; o SAC só com resets, que não usa esses dados, perde o mesmo tanto que o SAC+full, então a queda do escore final em 300k vem dos resets. Como o retorno volta ao nível do SAC entre o 1º e o 2º reset, a perda parece ser o custo de recuperação do 2º reset, que a janela final (45k–75k passos depois dele) ainda não cobre. Com n = 3, é um resultado preliminar.
 
 O SAC+full em 100k é o trecho de 90k–100k da execução de 300k, já com a correção da semente do `OfflineDataHook`. A primeira reprodução, anterior à correção, deu 549,4 ± 53,9 (p = 0,15).
 
@@ -39,6 +41,7 @@ Máquina com 4 vCPUs, 1 thread por execução, só CPU.
 | SAC+full, 300k | 24,7–26,9k s (~7h) | 35,7 h | 21h20, 2 em paralelo, em outra máquina |
 | (ii) sem resets, 300k | 38,2–38,8k s (~10h40) | 42,8 h (4 sementes) | ~10h45 por rodada de 2 sementes de (ii) e (v), 4 em paralelo |
 | (v) sem passos offline, 300k | 27,1–27,2k s (~7h30) | 30,2 h (4 sementes) | |
+| SAC só com resets, 300k | 26,8–27,0k s (~7h30) | 22,4 h (3 sementes) | 7h30, 3 em paralelo, em outra máquina |
 
 O SAC+full custa de 1,4× a 2× o SAC: cada passo de gradiente usa 512 transições online e, até o 1º reset, mais 512 offline. Sem resets (ii), o batch offline fica até o fim, e a execução é a mais cara. Em 300k o tempo por passo fica ~40% acima do de 100k; os checkpoints copiam o buffer, que cresce com o treino.
 
@@ -52,7 +55,7 @@ O SAC+full custa de 1,4× a 2× o SAC: cada passo de gradiente usa 512 transiç�
 | [`figures/sac_humanoid/`](figures/sac_humanoid/) | Curvas das modificações e dos testes em 300k |
 | [`figures/sac_humanoid_tab3_300k/`](figures/sac_humanoid_tab3_300k/) | Curvas por semente do SAC em 300k |
 | [`figures/full_humanoid_tab3_300k/`](figures/full_humanoid_tab3_300k/) | Resultados, resets e curvas por semente do SAC+full em 300k |
-| [`figures/ablation_humanoid_tab3_300k/`](figures/ablation_humanoid_tab3_300k/) | Ablações (ii) e (v) em 300k: curvas, escores por semente, p-valores e desvios declarados |
+| [`figures/ablation_humanoid_tab3_300k/`](figures/ablation_humanoid_tab3_300k/) | Ablações (ii), (v) e SAC só com resets em 300k: curvas, escores por semente, p-valores e desvios declarados |
 | `scripts/sac_humanoid.sh`, `scripts/tab4_humanoid.sh` | Scripts de execução |
 | `scripts/plot_humanoid_300k_ablation.py` | Gráfico de SAC, SAC+full e ablações em 300k |
 
