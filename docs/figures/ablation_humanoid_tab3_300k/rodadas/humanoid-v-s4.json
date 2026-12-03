@@ -6,8 +6,16 @@
   "atualizado": "2026-12-03",
   "commit": "0befb74",
   "progresso": {
-    "seed_4": 275000
+    "seed_4": "concluída"
   },
-  "desvios": [],
-  "observacoes": ""
+  "desvios": [
+    "train.buffer_size=300000 (sem efeito com 300000 passos: o buffer nunca enche)"
+  ],
+  "observacoes": "",
+  "wall_time_s": {
+    "seed_4": 102923
+  },
+  "escore_final": {
+    "seed_4": 1920.9
+  }
 }
