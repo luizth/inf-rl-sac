@@ -1,0 +1,25 @@
+{
+  "id": "standup-full-s3a5",
+  "quem": "Artur Simon",
+  "maquina": "Google Colab Pro (CPU Alta RAM, 8 vCPUs, 51 GB RAM, Linux)",
+  "inicio": "2026-12-04",
+  "atualizado": "2026-12-04",
+  "commit": "57893f8",
+  "progresso": {
+    "seed_3": "concluída",
+    "seed_4": "concluída",
+    "seed_5": "concluída"
+  },
+  "desvios": [],
+  "observacoes": "",
+  "wall_time_s": {
+    "seed_3": 55570,
+    "seed_4": 55758,
+    "seed_5": 56212
+  },
+  "escore_final": {
+    "seed_3": 137613.9,
+    "seed_4": 132893.3,
+    "seed_5": 119245.1
+  }
+}
