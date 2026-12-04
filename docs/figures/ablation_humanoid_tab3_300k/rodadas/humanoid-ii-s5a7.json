@@ -1,0 +1,25 @@
+{
+  "id": "humanoid-ii-s5a7",
+  "quem": "Artur Simon",
+  "maquina": "Google Colab Pro (CPU Alta RAM, 8 vCPUs, 51 GB RAM, Linux)",
+  "inicio": "2026-12-04",
+  "atualizado": "2026-12-04",
+  "commit": "610e8f7",
+  "progresso": {
+    "seed_5": "concluída",
+    "seed_6": "concluída",
+    "seed_7": "concluída"
+  },
+  "desvios": [],
+  "observacoes": "",
+  "wall_time_s": {
+    "seed_5": 76706,
+    "seed_6": 74756,
+    "seed_7": 74919
+  },
+  "escore_final": {
+    "seed_5": 812.8,
+    "seed_6": 1914.6,
+    "seed_7": 465.1
+  }
+}
