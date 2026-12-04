@@ -36,7 +36,7 @@ full_humanoid_tab3_300k/
 Resultados, curvas por semente e gráfico do SAC+full da Tab. 3 no Humanoid, 300k passos, com os hard resets.
 
 ablation_humanoid_tab3_300k/
-SAC, SAC+full, as ablações (ii) sem resets e (v) sem passos offline e o SAC só com resets no Humanoid, 300k passos (preliminar, n=4 em (ii) e (v), n=3 no só resets). Sementes do só resets entregues pelo guia de treinos em `sementes/` e nota da rodada em `rodadas/`.
+SAC, SAC+full, as ablações (ii) sem resets e (v) sem passos offline e o SAC só com resets no Humanoid, 300k passos, 5 sementes em todas as variantes. Sementes entregues pelo guia de treinos (a semente 4 de (ii) e (v) e todas do só resets) em `sementes/` e notas das rodadas em `rodadas/`.
 
 standup_tab3_300k/
 SAC, SAC+full, as ablações sem resets (ii) e sem passos offline (v) e o SAC + LayerNorm da Tab. 3 no HumanoidStandup, 300k passos, 3 sementes: escores por semente, resets, estabilidade do crítico e curvas. Sementes entregues pelo guia de treinos em `sementes/` e notas das rodadas em `rodadas/`. Resumo em [`../resultados-humanoidstandup.md`](../resultados-humanoidstandup.md).

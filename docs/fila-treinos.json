@@ -77,7 +77,7 @@
       "experimento": "humanoid_300k_ablacao",
       "pasta_docs": "docs/figures/ablation_humanoid_tab3_300k",
       "motivo": "Completa o SAC + resets do Humanoid em n = 5, igual ao SAC (ver humanoid-rs-s012).",
-      "tempo_estimado": "2 × ~7h30, 1 núcleo cada"
+      "tempo_estimado": "2 × ~8h20, 1 núcleo cada (5 em paralelo)"
     },
     {
       "id": "standup-iii-s012",
