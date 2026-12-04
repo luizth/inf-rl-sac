@@ -1,0 +1,15 @@
+{
+  "id": "standup-iii-s3a5",
+  "quem": "Luiz Tesch",
+  "maquina": "notebook, 6 núcleos, 15 GB, Windows",
+  "inicio": "2026-12-04",
+  "atualizado": "2026-12-04",
+  "commit": "4534353",
+  "progresso": {
+    "seed_3": 0,
+    "seed_4": 0,
+    "seed_5": 0
+  },
+  "desvios": [],
+  "observacoes": ""
+}
