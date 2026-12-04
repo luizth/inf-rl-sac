@@ -88,7 +88,7 @@
       "experimento": "standup_300k_ablacao",
       "pasta_docs": "docs/figures/standup_tab3_300k",
       "motivo": "Isola os resets no Standup: (iii) sem dados offline (LayerNorm, resets e rajada) contra o SAC + LayerNorm nas mesmas sementes; os dois devem ser idênticos até o 1º reset. Comparações fixadas antes de rodar: escore final (270k–300k) e média de 200k a 220k. Acrescentada depois do resultado do SAC + LayerNorm.",
-      "tempo_estimado": "3 × ~8 h (estimado), 3 em paralelo"
+      "tempo_estimado": "3 × ~9 h, 1 núcleo cada (5 em paralelo)"
     },
     {
       "id": "standup-full-s3a5",

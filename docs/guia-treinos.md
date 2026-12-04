@@ -52,7 +52,7 @@ Apague o branch (`git push origin --delete treino/<id>`) e a rodada volta a fica
 | sem passos offline (`no_offline_steps`, v) | Humanoid ~7h30; Standup ~10h10 (3 em paralelo) | |
 | SAC + LayerNorm (`sac+layer_norm`) | Humanoid ~5–6 h (estimado); Standup ~7h50 (3 em paralelo) | |
 | SAC + resets (`sac+resets+reset_offline_steps`) | Humanoid ~7h30 (3 em paralelo) | Sem dataset: não usa dados offline |
-| sem dados offline (`no_offline`, iii) | Standup ~8 h (estimado) | Sem dataset: não usa dados offline |
+| sem dados offline (`no_offline`, iii) | Standup ~9 h (5 em paralelo) | Sem dataset: não usa dados offline |
 
 - **Um núcleo por execução** (`OMP_NUM_THREADS=1`).
 - **Memória:** cada execução de 300k chega a ~1,2 GB de checkpoint no fim. Com 15 GB de RAM, no máximo 3 em paralelo; com 4 vCPUs, houve falta de memória com 4. Com pouca RAM, use `--pouca-ram`.
