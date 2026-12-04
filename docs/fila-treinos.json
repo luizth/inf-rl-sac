@@ -161,6 +161,18 @@
       "pasta_docs": "docs/figures/standup_tab3_300k",
       "motivo": "Opcional: leva o (v) do Standup a n = 6, igual às outras variantes, fixado antes de rodar.",
       "tempo_estimado": "3 × ~10h10, 1 núcleo cada"
+    },
+    {
+      "id": "standup-iii-s3a5",
+      "prioridade": 4,
+      "tarefa": "humanoidstandup",
+      "variante": "no_offline",
+      "sementes": [3, 4, 5],
+      "n_alvo": 6,
+      "experimento": "standup_300k_ablacao",
+      "pasta_docs": "docs/figures/standup_tab3_300k",
+      "motivo": "Leva o (iii) do Standup a n = 6, igual ao SAC + LayerNorm, nas mesmas duas comparações fixadas no standup-iii-s012 (escore final de 270k a 300k e média de 200k a 220k, contra o SAC + LayerNorm); n fixado antes de rodar. Com n = 3, o escore final fica em p = 0,029 (0,057 com Holm). Acrescentada depois das sementes 3–5 do SAC + LayerNorm.",
+      "tempo_estimado": "3 × ~8–9 h, 1 núcleo cada"
     }
   ]
 }
