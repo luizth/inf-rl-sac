@@ -3,12 +3,22 @@
   "quem": "Luiz Tesch",
   "maquina": "notebook, 6 núcleos, 15 GB, Windows",
   "inicio": "2026-12-03",
-  "atualizado": "2026-12-03",
+  "atualizado": "2026-12-04",
   "commit": "5e7bbb9",
   "progresso": {
-    "seed_3": 0,
-    "seed_4": 0
+    "seed_3": "concluída",
+    "seed_4": "concluída"
   },
-  "desvios": [],
-  "observacoes": ""
+  "desvios": [
+    "train.buffer_size=300000 (sem efeito com 300000 passos: o buffer nunca enche)"
+  ],
+  "observacoes": "Rodou de 03/12, 02h38, a 04/12, 01h54, com 5 execuções em paralelo (as 2 sementes desta rodada e as 3 do standup-iii-s012), por isso levou ~8h20 por semente em vez das ~7h30 do humanoid-rs-s012. Foi pausada a pedido em 03/12, 09h14, e retomada em 04/12, 00h07, dos checkpoints em env_step 240043 e 240068, terminando na primeira tentativa; o wall_time_s não conta a pausa. Até 25k as avaliações são idênticas às do SAC nas mesmas sementes; a partir de 30k elas se separam, como no humanoid-rs-s012. Resets em 125k e 225k, cada um seguido de 6400 passos de gradiente sem interação; sem D_πo, esse burst usa só o buffer online. O retorno cai de 621–752 para 293–483 no 1º reset e de 1206–2473 para 276–326 no 2º. O crítico não diverge: o maior Q médio previsto fica entre 545 e 549.",
+  "wall_time_s": {
+    "seed_3": 29816,
+    "seed_4": 30020
+  },
+  "escore_final": {
+    "seed_3": 1884.9,
+    "seed_4": 1465.1
+  }
 }
