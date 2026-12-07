@@ -1,0 +1,27 @@
+{
+  "id": "standup-iii-s3a5",
+  "quem": "Luiz Tesch",
+  "maquina": "notebook, 6 núcleos, 15 GB, Windows",
+  "inicio": "2026-12-04",
+  "atualizado": "2026-12-06",
+  "commit": "4534353",
+  "progresso": {
+    "seed_3": "concluída",
+    "seed_4": "concluída",
+    "seed_5": "concluída"
+  },
+  "desvios": [
+    "train.buffer_size=300000 (sem efeito com 300000 passos: o buffer nunca enche)"
+  ],
+  "observacoes": "Rodou sem interrupção, na primeira tentativa, de 04/12, 19h17, a 05/12, 03h26, 3 em paralelo. O SAC + LayerNorm destas sementes rodou em outra máquina (standup-sacln-s3a5), e as avaliações já diferem no passo 0, antes do treino: a identidade até o 1º reset só vale nas sementes 0–2, rodadas na mesma máquina. A diferença entre máquinas entra como ruído numérico, não muda a configuração. Resets em 125k e 225k, cada um seguido de 6400 passos de gradiente sem interação; sem D_πo, esse burst usa só o buffer online. O retorno cai de 122,7k–146,4k para 53,3k–78,6k no 1º reset e de 125,4k–132,4k para 49,3k–78,2k no 2º. O crítico não diverge: o maior Q médio previsto fica entre 2,4·10⁴ e 3,0·10⁴.",
+  "wall_time_s": {
+    "seed_3": 29211,
+    "seed_4": 29305,
+    "seed_5": 29222
+  },
+  "escore_final": {
+    "seed_3": 122466.0,
+    "seed_4": 129882.7,
+    "seed_5": 116161.7
+  }
+}
