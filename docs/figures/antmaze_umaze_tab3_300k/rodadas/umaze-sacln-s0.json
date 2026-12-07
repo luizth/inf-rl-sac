@@ -1,0 +1,19 @@
+{
+  "id": "umaze-sacln-s0",
+  "quem": "Codex (execução local)",
+  "maquina": "AMD Ryzen 5 5500U, 6 núcleos físicos, 22 GiB de RAM, Linux",
+  "inicio": "2026-12-07",
+  "atualizado": "2026-12-07",
+  "commit": "ab828dd",
+  "progresso": {
+    "seed_0": "concluída"
+  },
+  "desvios": [],
+  "observacoes": "Piloto de 300k executado localmente em paralelo com as outras duas rodadas de U-Maze, um núcleo por execução. A revisão base e o patch do código usado estão em runs/umaze-300k-batch/ na máquina original.",
+  "wall_time_s": {
+    "seed_0": 23594
+  },
+  "escore_final": {
+    "seed_0": 0.0
+  }
+}

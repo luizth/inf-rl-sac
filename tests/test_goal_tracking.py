@@ -8,7 +8,13 @@ import pytest
 pytest.importorskip("gymnasium_robotics")
 
 from saclab.analysis.plots import plot_goal_progress, save  # noqa: E402
-from saclab.envs.maze import EpisodeTrace, MazeGeometry, load_traces, save_traces  # noqa: E402
+from saclab.envs.maze import (  # noqa: E402
+    EpisodeTrace,
+    MazeGeometry,
+    load_traces,
+    save_traces,
+    split_xy_goal,
+)
 from saclab.envs.registry import ANTMAZE_UMAZE_EVAL_MAP, get_spec  # noqa: E402
 from saclab.method.presets import make_run_config  # noqa: E402
 from saclab.training.factory import build_trainer  # noqa: E402
@@ -70,3 +76,27 @@ def test_eval_logs_goal_distances_and_trajectories(tmp_path):
 
     out = save(plot_goal_progress(tmp_path, get_spec("antmaze_umaze").maze), tmp_path / "goal.png")
     assert out.stat().st_size > 0
+
+
+def test_distance_task_logs_sparse_success_and_uses_distance_in_replay(tmp_path):
+    cfg = make_run_config(
+        "antmaze_umaze_distance",
+        "sac+layer_norm",
+        profile="table3",
+        overrides={"train.total_steps": 1, "train.eval_episodes": 1},
+    )
+    trainer = build_trainer(cfg, tmp_path)
+    summary = trainer.train()
+    maze = trainer.ctx.spec.maze
+    start, wall, goal = np.array([[-4.0, -4.0], [-4.0, 0.0], [-4.0, 4.0]])
+    np.testing.assert_array_equal(maze.distance_rewards(np.array([start, wall, goal]), goal),
+                                  [-6, -7, 0])
+    buffer = trainer.ctx.online_buffer
+    xy, desired_goal = split_xy_goal(buffer.next_obs[0])
+    assert cfg.sac.reward_shift == 0
+    assert buffer.reward[0] == maze.distance_rewards(xy[None, :], desired_goal)[0] < 0
+
+    trace, = load_traces(tmp_path / "trajectories/eval_0000001.npz")
+    final = summary.final_eval
+    assert final["return_mean"] == final["success_rate"]
+    assert final["distance_return_mean"] == maze.distance_rewards(trace.xy[1:], trace.goal).sum()

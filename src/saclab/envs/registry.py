@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import gymnasium as gym
@@ -40,6 +40,7 @@ class EnvSpec:
     # distância e as trajetórias da avaliação (saclab.envs.maze).
     goal_in_obs: bool = False
     defaults: dict[str, Any] = field(default_factory=dict)
+    goal_distance_reward: bool = False
 
     @property
     def maze(self) -> MazeGeometry | None:
@@ -336,6 +337,16 @@ ENV_SPECS: dict[str, EnvSpec] = {
         ),
     ),
 }
+
+# Nova tarefa para SAC online: troca a recompensa de treino pela distância em células, sem shift.
+_umaze = ENV_SPECS["antmaze_umaze"]
+ENV_SPECS["antmaze_umaze_distance"] = replace(
+    _umaze,
+    key="antmaze_umaze_distance",
+    offline_dataset=None,
+    defaults={**_umaze.defaults, "reward_shift": 0.0},
+    goal_distance_reward=True,
+)
 
 
 def get_spec(key: str) -> EnvSpec:

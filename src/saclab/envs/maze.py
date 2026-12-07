@@ -90,6 +90,14 @@ class MazeGeometry:
             out[k] = min(near) if near else -1
         return out
 
+    def distance_rewards(self, xy: np.ndarray, goal: np.ndarray) -> np.ndarray:
+        """Recompensa por posição após a ação, em células pelo caminho até o objetivo."""
+        dist = self.cell_distances(self.cell_of(goal))
+        cells = np.array([self.cell_of(point) for point in xy], dtype=int).reshape(-1, 2)
+        steps = dist[cells[:, 0], cells[:, 1]]
+        # Uma parede nunca deve virar atalho ou gerar recompensa positiva pelo sentinela -1.
+        return -np.where(steps >= 0, steps, dist.max() + 1)
+
 
 @dataclass
 class EpisodeTrace:

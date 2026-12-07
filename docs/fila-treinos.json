@@ -161,6 +161,39 @@
       "pasta_docs": "docs/figures/standup_tab3_300k",
       "motivo": "Opcional: leva o (v) do Standup a n = 6, igual às outras variantes, fixado antes de rodar.",
       "tempo_estimado": "3 × ~10h10, 1 núcleo cada"
+    },
+    {
+      "id": "umaze-sacln-s0",
+      "prioridade": 9,
+      "tarefa": "antmaze_umaze",
+      "variante": "sac+layer_norm",
+      "sementes": [0],
+      "experimento": "umaze_300k_sacln",
+      "pasta_docs": "docs/figures/antmaze_umaze_tab3_300k",
+      "motivo": "Piloto de 300k no mapa corrigido com SAC e LayerNorm, RR 1 e r − 1 no alvo TD. Compara o progresso até o objetivo com umaze-no-resets-s0 na mesma semente. Usar o branch exp/antmaze-hipotese-humanoid e o extra robotics para registrar distâncias e trajetórias XY.",
+      "tempo_estimado": "a medir, 1 núcleo"
+    },
+    {
+      "id": "umaze-no-resets-s0",
+      "prioridade": 9,
+      "tarefa": "antmaze_umaze",
+      "variante": "no_resets",
+      "sementes": [0],
+      "experimento": "umaze_300k_no_resets",
+      "pasta_docs": "docs/figures/antmaze_umaze_tab3_300k",
+      "motivo": "Repete o piloto de SAC + LayerNorm no mapa corrigido com RR 1, acrescentando o dataset D4RL/antmaze/umaze-diverse-v2 inteiro com amostragem 50/50 até o fim. Usar o branch exp/antmaze-hipotese-humanoid e o extra robotics.",
+      "tempo_estimado": "a medir, 1 núcleo"
+    },
+    {
+      "id": "umaze-distance-sacln-s0",
+      "prioridade": 10,
+      "tarefa": "antmaze_umaze_distance",
+      "variante": "sac+layer_norm",
+      "sementes": [0],
+      "experimento": "umaze_distance_300k_sacln",
+      "pasta_docs": "docs/figures/antmaze_umaze_distance_tab3_300k",
+      "motivo": "Compara com umaze-sacln-s0 mudando apenas a recompensa de treino para o negativo da distância pelo labirinto após cada passo, em células e com reward_shift=0. Registrar o retorno dessa tarefa e o sucesso esparso nas avaliações.",
+      "tempo_estimado": "a medir, 1 núcleo"
     }
   ]
 }
