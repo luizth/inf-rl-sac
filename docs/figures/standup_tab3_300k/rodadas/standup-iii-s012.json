@@ -1,0 +1,27 @@
+{
+  "id": "standup-iii-s012",
+  "quem": "Luiz Tesch",
+  "maquina": "notebook, 6 núcleos, 15 GB, Windows",
+  "inicio": "2026-12-03",
+  "atualizado": "2026-12-04",
+  "commit": "5e7bbb9",
+  "progresso": {
+    "seed_0": "concluída",
+    "seed_1": "concluída",
+    "seed_2": "concluída"
+  },
+  "desvios": [
+    "train.buffer_size=300000 (sem efeito com 300000 passos: o buffer nunca enche)"
+  ],
+  "observacoes": "Rodou de 03/12, 02h38, a 04/12, 02h51, com 5 execuções em paralelo (as 3 sementes desta rodada e as 2 do humanoid-rs-s34). Foi pausada a pedido em 03/12, 09h14, e retomada em 04/12, 00h06, dos checkpoints em 220k, 220k e 225k, terminando na primeira tentativa; os passos depois do checkpoint foram refeitos e o wall_time_s não conta a pausa. Até 120k as avaliações são idênticas às do SAC + LayerNorm nas mesmas sementes, como esperado: as duas variantes só se separam no 1º reset, em 125k. Resets em 125k e 225k, cada um seguido de 6400 passos de gradiente sem interação; sem D_πo, esse burst usa só o buffer online. O retorno cai de 113,9k–117,5k para 61,1k–63,4k no 1º reset e de 115,9k–140,7k para 41,4k–78,4k no 2º. O crítico não diverge: o maior Q médio previsto fica entre 2,7·10⁴ e 2,8·10⁴.",
+  "wall_time_s": {
+    "seed_0": 32190,
+    "seed_1": 33060,
+    "seed_2": 33024
+  },
+  "escore_final": {
+    "seed_0": 115368.2,
+    "seed_1": 111477.5,
+    "seed_2": 113399.0
+  }
+}

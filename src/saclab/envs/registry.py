@@ -208,6 +208,25 @@ ENV_SPECS: dict[str, EnvSpec] = {
             offline_episodes=0,
         ),
     ),
+    # Mesmo corpo do Humanoid (348 dims de observação, 17 de ação), outra tarefa: levantar do chão,
+    # sem término antecipado (todo episódio tem 1000 passos). Separa "alta dimensão" de algo
+    # específico do Humanoid. Mesmo protocolo da entrada "humanoid"; D_πo é o Minari medium.
+    "humanoidstandup": EnvSpec(
+        key="humanoidstandup",
+        gym_id="HumanoidStandup-v5",
+        success_threshold=100_000.0,  # só para "passos até limiar"
+        offline_dataset="mujoco/humanoidstandup/medium-v0",
+        offline_mmap=True,
+        defaults=dict(
+            total_steps=100_000,
+            warmup_steps=25_000,
+            eval_every=5_000,
+            eval_episodes=10,
+            reset_interval=100_000,
+            offline_steps=6_400,
+            offline_episodes=0,
+        ),
+    ),
     # Tab. 4, linha Humanoid. O D4RL não tem Humanoid: D_πo é o Minari medium (999k transições,
     # 348 dims). Em float32 no ReplayBuffer seriam 2,8 GB por processo; o mmap divide o dataset
     # entre os workers (docs/handoff/humanoid-hetzner.md, seção 2).

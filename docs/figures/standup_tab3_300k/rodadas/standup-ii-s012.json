@@ -1,0 +1,26 @@
+{
+  "id": "standup-ii-s012",
+  "quem": "Luiz Tesch",
+  "maquina": "notebook, 6 núcleos, 15 GB, Windows",
+  "inicio": "2026-11-28",
+  "atualizado": "2026-11-29",
+  "progresso": {
+    "seed_0": "concluída",
+    "seed_1": "concluída",
+    "seed_2": "concluída"
+  },
+  "desvios": [
+    "train.buffer_size=300000 (RAM; sem efeito com 300k passos)"
+  ],
+  "observacoes": "Até 120k os retornos são idênticos aos do SAC+full nas mesmas sementes, como esperado: as duas variantes só se separam no primeiro reset, em 125k. Pausado em 95k (28/11, 16h50) e retomado do checkpoint em 29/11, 00h05; a igualdade em 100k–120k confirma que a retomada não mudou o treino.",
+  "wall_time_s": {
+    "seed_0": 49557,
+    "seed_1": 49899,
+    "seed_2": 49792
+  },
+  "escore_final": {
+    "seed_0": 86678.1,
+    "seed_1": 89363.9,
+    "seed_2": 86930.6
+  }
+}

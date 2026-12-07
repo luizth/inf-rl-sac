@@ -1,0 +1,18 @@
+{
+  "final_eval": {
+    "env_step": 300000,
+    "gradient_step": 275001,
+    "offline_step": 12800,
+    "return_mean": 126661.50370004443,
+    "return_std": 5261.793964745932,
+    "success_rate": 1.0,
+    "phase": null,
+    "wall_time_s": 56212.1
+  },
+  "env_steps": 300000,
+  "gradient_steps": 275001,
+  "offline_steps": 12800,
+  "resets": 2,
+  "episodes": 300,
+  "wall_time_s": 56212.061459988
+}
