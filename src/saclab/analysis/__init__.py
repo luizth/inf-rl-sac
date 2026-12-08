@@ -11,6 +11,7 @@ from saclab.analysis.plots import (
     plot_ablation_panels,
     plot_diagnostics,
     plot_final_iqm,
+    plot_goal_progress,
     plot_learning_curves,
     save,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "plot_ablation_panels",
     "plot_diagnostics",
     "plot_final_iqm",
+    "plot_goal_progress",
     "plot_learning_curves",
     "save",
     "speedup",

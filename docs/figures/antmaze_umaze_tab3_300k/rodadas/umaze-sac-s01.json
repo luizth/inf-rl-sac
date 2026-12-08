@@ -1,0 +1,22 @@
+{
+  "id": "umaze-sac-s01",
+  "quem": "Codex (execução local)",
+  "maquina": "AMD Ryzen 5 5500U, 6 núcleos físicos, 22 GiB de RAM, Linux",
+  "inicio": "2026-12-07",
+  "atualizado": "2026-12-08",
+  "commit": "0932903",
+  "progresso": {
+    "seed_0": "concluída",
+    "seed_1": "concluída"
+  },
+  "desvios": [],
+  "observacoes": "Lote de sete execuções faltantes, com três filas locais de um núcleo e nice 10. A semente 0 de no_resets já está entregue.",
+  "wall_time_s": {
+    "seed_0": 23376,
+    "seed_1": 21955
+  },
+  "escore_final": {
+    "seed_0": 0.0,
+    "seed_1": 0.0
+  }
+}

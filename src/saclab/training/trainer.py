@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from saclab.envs.maze import split_xy_goal
 from saclab.envs.scenarios import ScenarioEnv
 from saclab.training.context import Counters, EpisodeInfo, TrainingContext, Transition
 from saclab.training.evaluator import EvalResult, evaluate
@@ -31,6 +32,8 @@ class Trainer:
     def __init__(self, ctx: TrainingContext, eval_env: ScenarioEnv):
         self.ctx = ctx
         self.eval_env = eval_env
+        self._maze = ctx.spec.maze
+        self._reward_maze = self._maze if ctx.spec.goal_distance_reward else None
         self._start = time.perf_counter()
 
     def train(self) -> TrainingSummary:
@@ -55,13 +58,17 @@ class Trainer:
                 action = ctx.agent.act(obs)
 
             next_obs, reward, terminated, truncated, info = ctx.env.step(action)
-            ctx.online_buffer.add(obs, action, reward, next_obs, terminated)
+            train_reward = float(reward)
+            if self._reward_maze is not None:
+                xy, goal = split_xy_goal(next_obs)
+                train_reward = float(self._reward_maze.distance_rewards(xy[None, :], goal)[0])
+            ctx.online_buffer.add(obs, action, train_reward, next_obs, terminated)
             ctx.counters.env_steps += 1
             episode_return += float(reward)
             episode_len += 1
             ctx.emit(
                 "on_env_step",
-                transition=Transition(obs, action, float(reward), next_obs, terminated, truncated),
+                transition=Transition(obs, action, train_reward, next_obs, terminated, truncated),
             )
             obs = next_obs
 
@@ -181,8 +188,21 @@ class Trainer:
     def _evaluate(self) -> EvalResult:
         ctx = self.ctx
         result = evaluate(
-            ctx.agent, self.eval_env, ctx.cfg.train.eval_episodes, ctx.spec.success_threshold
+            ctx.agent,
+            self.eval_env,
+            ctx.cfg.train.eval_episodes,
+            ctx.spec.success_threshold,
+            maze=self._maze,
         )
+        if self._reward_maze is not None:
+            returns = [
+                self._reward_maze.distance_rewards(trace.xy[1:], trace.goal).sum()
+                for trace in result.traces
+            ]
+            result.goal_metrics.update(
+                distance_return_mean=float(np.mean(returns)),
+                distance_return_std=float(np.std(returns)),
+            )
         ctx.logger.log_eval(
             env_step=ctx.counters.env_steps,
             gradient_step=ctx.counters.gradient_steps,
@@ -192,7 +212,10 @@ class Trainer:
             success_rate=result.success_rate,
             phase=ctx.phase,
             wall_time_s=round(time.perf_counter() - self._start, 1),
+            **result.goal_metrics,
         )
+        if result.traces:
+            ctx.logger.log_traces(ctx.counters.env_steps, result.traces)
         return result
 
     @staticmethod

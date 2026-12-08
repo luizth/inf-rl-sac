@@ -18,11 +18,15 @@ def td_target(
     critic_target: TwinCritic,
     alpha: Tensor,
     gamma: float,
+    reward_shift: float = 0.0,
 ) -> Tensor:
-    """y = r + γ (1 - d) [ min_i Q̄_i(s', ã') - α log π(ã'|s') ],  ã' ~ π(·|s')."""
+    """y = (r + c) + γ (1 - d) [ min_i Q̄_i(s', ã') - α log π(ã'|s') ],  ã' ~ π(·|s').
+
+    `c` (reward_shift) desloca a recompensa só no aprendizado; o padrão 0 é o SAC original.
+    """
     next_action, next_log_prob, _ = actor.sample(batch.next_obs)
     soft_next_value = critic_target.min_q(batch.next_obs, next_action) - alpha * next_log_prob
-    return batch.reward + gamma * (1.0 - batch.terminated) * soft_next_value
+    return batch.reward + reward_shift + gamma * (1.0 - batch.terminated) * soft_next_value
 
 
 def critic_loss(

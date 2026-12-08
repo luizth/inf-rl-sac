@@ -1,12 +1,14 @@
 # AntMaze U-Maze pilot handoff
 
-The five seed-0 runs completed 100k environment steps each. Goal success stayed at zero across 710 completed training episodes and 1,050 evaluation episodes. The next test is a single 300k-step run to see whether the agent starts reaching the goal.
+The five seed-0 runs completed 100k environment steps each. Goal success stayed at zero across 710 completed training episodes and 1,050 evaluation episodes. The next test is a single 300k-step run, in the corrected maze described below, to see whether the agent starts reaching the goal.
 
 ## Procedure
 
-- Used `AntMaze_UMaze-v4` with fixed start and goal cells from the official evaluation map and a 700-step episode limit. The critic used `r − 1` in its TD target, and evaluation scored the original sparse reward. [U-Maze dataset and evaluation map](https://minari.farama.org/datasets/D4RL/antmaze/umaze-diverse-v2/)
+- Used `AntMaze_UMaze-v4` with fixed start and goal cells from Minari's official evaluation map, whose walls turned out to be mirrored relative to the dataset (see the change below), and a 700-step episode limit. Training used the penalty reward `r − 1` in the critic’s TD target, and evaluation scored the original sparse reward. [U-Maze dataset and evaluation map](https://minari.farama.org/datasets/D4RL/antmaze/umaze-diverse-v2/)
 - Used `table3`, 25k random warm-up steps, and 10 deterministic evaluation episodes every 5k steps. Ran five CPU workers in parallel, one per condition. At replay ratio 1, ran `sac`, `no_resets`, and `no_offline_steps`. At ratio 4, ran the two ablations.
 - Both SAC+full ablations retained the entire `D4RL/antmaze/umaze-diverse-v2` dataset throughout training with 50/50 online and offline sampling. The scheduled runs reset once at step 64,999 using intervals of 40k online updates at ratio 1 and 160k at ratio 4. Recovery bursts were disabled.
+
+**Change after the pilot:** the `antmaze_umaze` entry now uses the dataset's walls (corridor in column 3, start at (3, 1), goal at (1, 1)) instead of Minari's `eval_env_spec`, whose mirrored walls leave the dataset off the path to the goal, so the pilot's results don't carry over.
 
 ## Critic results
 
@@ -14,9 +16,9 @@ Q estimates jumped toward zero after both hard resets. At ratio 4, median critic
 
 ## Proposed 300k follow-up
 
-Start with a fresh seed-0 `no_resets` run at ratio 1 and keep the pilot’s setup. Add logging for the closest distance to the goal and evaluation XY trajectories before launch to measure progress even when success stays at zero. If goal success appears consistently across evaluations, extend the reset comparison to 300k and add seeds.
+Start with a fresh seed-0 `no_resets` run at ratio 1 using the corrected maze. Use the evaluation distances and XY trajectories to measure progress even when success stays at zero. If goal success appears consistently across evaluations, extend the reset comparison to 300k and add seeds. [AntMaze evaluation and training rewards](../antmaze-evaluation.md)
 
-The pilot checkout (`runs/antmaze-pilot-code` on the original workstation) uses `afda8ef` plus the local U-Maze registry patch at `runs/antmaze-pilot-logs/umaze-registry.patch`. In a fresh checkout, copy the `antmaze_medium` entry as `antmaze_umaze` and set its Gym ID, dataset, evaluation map, and episode limit to the values above. Install the `robotics` extra with `uv sync --locked --extra robotics --no-dev`, then cache the dataset with `uv run --no-sync saclab collect --env antmaze_umaze`. [Environment registry](../../src/saclab/envs/registry.py)
+The `antmaze_umaze` entry is now in the [environment registry](../../src/saclab/envs/registry.py) on `exp/antmaze-hipotese-humanoid` (`8f70eed`, corrected maze in `acf723d`), with a test in `tests/test_antmaze.py`. The pilot itself ran from `afda8ef` plus a local patch with the mirrored map (`runs/antmaze-pilot-code` and `runs/antmaze-pilot-logs/umaze-registry.patch` on the original workstation). Install the `robotics` extra with `uv sync --locked --extra robotics --no-dev`, then cache the dataset with `uv run --no-sync saclab collect --env antmaze_umaze`. If the Hugging Face download fails behind a proxy, set `HF_HUB_DISABLE_XET=1` and delete the partial `~/.minari/datasets/D4RL/antmaze/umaze-diverse-v2` folder before retrying.
 
 ```bash
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \

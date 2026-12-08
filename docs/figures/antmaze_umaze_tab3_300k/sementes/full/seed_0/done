@@ -1,0 +1,23 @@
+{
+  "final_eval": {
+    "env_step": 300000,
+    "gradient_step": 275001,
+    "offline_step": 12800,
+    "return_mean": 0.0,
+    "return_std": 0.0,
+    "success_rate": 0.0,
+    "phase": null,
+    "wall_time_s": 33901.8,
+    "goal_dist_min_mean": 7.477137819876399,
+    "goal_dist_min_best": 6.4885636276726455,
+    "goal_dist_final_mean": 8.294408866551992,
+    "maze_cells_min_mean": 5.6,
+    "maze_cells_min_best": 5
+  },
+  "env_steps": 300000,
+  "gradient_steps": 275001,
+  "offline_steps": 12800,
+  "resets": 2,
+  "episodes": 428,
+  "wall_time_s": 33901.838172763004
+}

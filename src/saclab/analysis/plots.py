@@ -6,10 +6,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
+from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
+from matplotlib.patches import Rectangle
 
 from saclab.analysis.loading import RunGroup, column, read_csv
 from saclab.analysis.metrics import bootstrap_ci, final_scores, iqm
+from saclab.envs.maze import MazeGeometry, load_traces
 
 # Paleta categórica validada para daltonismo, em ordem fixa. A cor segue a variante (não a
 # posição no gráfico), então a mesma variante tem a mesma cor em todas as figuras.
@@ -208,6 +211,99 @@ def plot_diagnostics(run_dir: str | Path) -> Figure:
         style_axes(ax, "passos de ambiente", "", title)
         _steps_formatter(ax)
     axes.flat[0].set_yscale("log")
+    fig.tight_layout()
+    return fig
+
+
+def _sequential(n: int, hue: str = SERIES[0]) -> list[tuple[float, float, float]]:
+    """Um matiz, do claro ao escuro: avaliações antigas claras, recentes escuras."""
+    base = np.array(to_rgb(hue))
+    # De 20% do matiz (claro) até o matiz escurecido em 40%.
+    ramp = [(1 - m) + m * base for m in np.linspace(0.2, 1.0, max(n, 1))]
+    return [tuple(c * (1 - 0.4 * k / max(n - 1, 1))) for k, c in enumerate(ramp)]
+
+
+def plot_goal_progress(run_dir: str | Path, maze: MazeGeometry, n_snapshots: int = 6) -> Figure:
+    """AntMaze: células até o objetivo ao longo do treino e trajetórias XY de avaliação no mapa."""
+    run_dir = Path(run_dir)
+    rows = read_csv(run_dir / "eval.csv")
+    x = column(rows, "env_step")
+    fig, (ax_curve, ax_map) = plt.subplots(1, 2, figsize=(12, 5), width_ratios=(1.4, 1))
+
+    series = [
+        ("maze_cells_min_mean", "média dos episódios", SERIES[0]),
+        ("maze_cells_min_best", "melhor episódio", SERIES[1]),
+    ]
+    for key, label, color in series:
+        y = column(rows, key)
+        ax_curve.plot(x, y, color=color, linewidth=2, label=label)
+        ax_curve.annotate(
+            label,
+            (x[-1], y[-1]),
+            xytext=(6, 0),
+            textcoords="offset points",
+            va="center",
+            fontsize=9,
+            color=INK_MUTED,
+        )
+    ax_curve.set_ylim(bottom=0)
+    ax_curve.legend(frameon=False, fontsize=9, loc="upper right")
+    style_axes(
+        ax_curve,
+        "passos de ambiente",
+        "células até o objetivo (mínimo no episódio)",
+        "Progresso pelo labirinto (0 = célula do objetivo)",
+    )
+    _steps_formatter(ax_curve)
+
+    h, w = maze.shape
+    c = maze.cell_size
+    for cell in maze.wall_cells():
+        x0, y0 = maze.cell_center(cell) - c / 2
+        ax_map.add_patch(Rectangle((x0, y0), c, c, color="#c9c7c1", linewidth=0))
+    files = sorted((run_dir / "trajectories").glob("eval_*.npz"))
+    pick = (
+        [
+            files[k]
+            for k in np.unique(np.linspace(0, len(files) - 1, n_snapshots).round().astype(int))
+        ]
+        if files
+        else []
+    )
+    colors = _sequential(len(pick))
+    for f, color in zip(pick, colors, strict=True):
+        step = int(f.stem.split("_")[1])
+        for k, trace in enumerate(load_traces(f)):
+            ax_map.plot(
+                *trace.xy.T,
+                color=color,
+                linewidth=1,
+                alpha=0.8,
+                label=f"{step / 1000:.0f}k" if k == 0 else None,
+            )
+    if pick:
+        trace = load_traces(pick[-1])[0]
+        for (px, py), name in ((trace.xy[0], "início"), (trace.goal, "objetivo")):
+            ax_map.plot(px, py, marker="o", markersize=8, color=INK, markeredgecolor="white")
+            ax_map.annotate(
+                name, (px, py), xytext=(8, 6), textcoords="offset points", fontsize=9, color=INK
+            )
+        ax_map.legend(
+            title="passo",
+            frameon=False,
+            fontsize=8,
+            title_fontsize=8,
+            loc="center left",
+            bbox_to_anchor=(1.0, 0.5),
+        )
+    ax_map.set_xlim(-w * c / 2, w * c / 2)
+    ax_map.set_ylim(-h * c / 2, h * c / 2)
+    ax_map.set_aspect("equal")
+    ax_map.set_xticks([])
+    ax_map.set_yticks([])
+    for side in ax_map.spines.values():
+        side.set_visible(False)
+    ax_map.set_title("Trajetórias de avaliação (XY do torso)", fontsize=11, color=INK, loc="left")
     fig.tight_layout()
     return fig
 
