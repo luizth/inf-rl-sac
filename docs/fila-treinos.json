@@ -218,6 +218,54 @@
       "pasta_docs": "docs/figures/antmaze_umaze_distance_tab3_300k",
       "motivo": "Compara com umaze-sacln-s0 mudando apenas a recompensa de treino para o negativo da distância pelo labirinto após cada passo, em células e com reward_shift=0. Registrar o retorno dessa tarefa e o sucesso esparso nas avaliações.",
       "tempo_estimado": "a medir, 1 núcleo"
+    },
+    {
+      "id": "umaze-sac-s01",
+      "prioridade": 9,
+      "tarefa": "antmaze_umaze",
+      "variante": "sac",
+      "sementes": [0, 1],
+      "n_alvo": 2,
+      "experimento": "umaze_300k_sac",
+      "pasta_docs": "docs/figures/antmaze_umaze_tab3_300k",
+      "motivo": "Referência SAC da Tab. 3 sem LayerNorm no U-Maze corrigido. Penalidade r − 1 no alvo TD e avaliação com recompensa esparsa.",
+      "tempo_estimado": "a medir, 1 núcleo por semente"
+    },
+    {
+      "id": "umaze-full-s01",
+      "prioridade": 9,
+      "tarefa": "antmaze_umaze",
+      "variante": "full",
+      "sementes": [0, 1],
+      "n_alvo": 2,
+      "experimento": "umaze_300k_full",
+      "pasta_docs": "docs/figures/antmaze_umaze_tab3_300k",
+      "motivo": "SAC+full pareado com SAC nas sementes 0 e 1. Usa penalidade r − 1, resets aos 125k e 225k passos, descarte do dataset no primeiro reset e 6.400 updates de recuperação a cada reset.",
+      "tempo_estimado": "a medir, 1 núcleo por semente"
+    },
+    {
+      "id": "umaze-no-resets-s1",
+      "prioridade": 9,
+      "tarefa": "antmaze_umaze",
+      "variante": "no_resets",
+      "sementes": [1],
+      "n_alvo": 2,
+      "experimento": "umaze_300k_no_resets_s1",
+      "pasta_docs": "docs/figures/antmaze_umaze_tab3_300k",
+      "motivo": "Completa as sementes 0 e 1 do SAC+full sem resets com penalidade r − 1. A semente 0 já foi entregue em umaze-no-resets-s0.",
+      "tempo_estimado": "~11 h pelo piloto local, 1 núcleo"
+    },
+    {
+      "id": "umaze-no-offline-steps-s01",
+      "prioridade": 9,
+      "tarefa": "antmaze_umaze",
+      "variante": "no_offline_steps",
+      "sementes": [0, 1],
+      "n_alvo": 2,
+      "experimento": "umaze_300k_no_offline_steps",
+      "pasta_docs": "docs/figures/antmaze_umaze_tab3_300k",
+      "motivo": "Pareia o SAC+full sem rajadas de recuperação com o método completo. Mantém a penalidade r − 1, os dois resets e o descarte do dataset no primeiro reset.",
+      "tempo_estimado": "a medir, 1 núcleo por semente"
     }
   ]
 }

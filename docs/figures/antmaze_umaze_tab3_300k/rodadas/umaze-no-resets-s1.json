@@ -1,0 +1,19 @@
+{
+  "id": "umaze-no-resets-s1",
+  "quem": "Codex (execução local)",
+  "maquina": "AMD Ryzen 5 5500U, 6 núcleos físicos, 22 GiB de RAM, Linux",
+  "inicio": "2026-12-07",
+  "atualizado": "2026-12-08",
+  "commit": "0932903",
+  "progresso": {
+    "seed_1": "concluída"
+  },
+  "desvios": [],
+  "observacoes": "Lote de sete execuções faltantes, com três filas locais de um núcleo e nice 10. A semente 0 de no_resets já está entregue.",
+  "wall_time_s": {
+    "seed_1": 45656
+  },
+  "escore_final": {
+    "seed_1": 0.0
+  }
+}
