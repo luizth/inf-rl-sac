@@ -89,7 +89,7 @@
       "experimento": "humanoid_300k_ablacao",
       "pasta_docs": "docs/figures/ablation_humanoid_tab3_300k",
       "motivo": "Opcional, complemento do artigo: o SAC + LayerNorm só foi testado no Humanoid em 100k (M7). No Standup, a LayerNorm sozinha explica a vantagem do SAC+full sobre o SAC; esta rodada diz se isso se repete no Humanoid em 300k. Comparação fixada antes de rodar: escore final (270k–300k) contra o SAC, nas mesmas 5 sementes. Não muda a conclusão sobre os resets.",
-      "tempo_estimado": "5 × ~6–8 h, 1 núcleo cada (estimado)"
+      "tempo_estimado": "5 × ~8h30, 1 núcleo cada (5 em paralelo)"
     },
     {
       "id": "standup-iii-s012",
