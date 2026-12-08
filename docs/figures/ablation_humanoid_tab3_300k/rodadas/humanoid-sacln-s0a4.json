@@ -1,0 +1,33 @@
+{
+  "id": "humanoid-sacln-s0a4",
+  "quem": "Luiz Tesch",
+  "maquina": "notebook, 6 núcleos, 15 GB, Windows",
+  "inicio": "2026-12-07",
+  "atualizado": "2026-12-08",
+  "commit": "300522c",
+  "progresso": {
+    "seed_0": "concluída",
+    "seed_1": "concluída",
+    "seed_2": "concluída",
+    "seed_3": "concluída",
+    "seed_4": "concluída"
+  },
+  "desvios": [
+    "train.buffer_size=300000 (sem efeito com 300000 passos: o buffer nunca enche)"
+  ],
+  "observacoes": "",
+  "wall_time_s": {
+    "seed_0": 30680,
+    "seed_1": 30131,
+    "seed_2": 30503,
+    "seed_3": 30759,
+    "seed_4": 30555
+  },
+  "escore_final": {
+    "seed_0": 909.2,
+    "seed_1": 973.8,
+    "seed_2": 912.9,
+    "seed_3": 730.4,
+    "seed_4": 827.3
+  }
+}

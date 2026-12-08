@@ -1,5 +1,5 @@
-"""SAC, SAC+full, as ablações (ii) no_resets e (v) no_offline_steps e o SAC só com resets
-(sac+resets+reset_offline_steps) no Humanoid, 300k passos.
+"""SAC, SAC+full, as ablações (ii) no_resets e (v) no_offline_steps, o SAC só com resets
+(sac+resets+reset_offline_steps) e o SAC + LayerNorm (sac+layer_norm) no Humanoid, 300k passos.
 
     uv run python scripts/plot_humanoid_300k_ablation.py [--runs runs/ablation_humanoid_tab3_300k]
 
@@ -35,8 +35,9 @@ VARIANTS = {  # ordem fixa: cor segue a variante
     "no_resets": ("sem resets (ii)", "#eb6834"),
     "no_offline_steps": ("sem passos offline (v)", "#1baf7a"),
     "sac+resets+reset_offline_steps": ("só resets (SAC + resets)", "#c42b8a"),
+    "sac+layer_norm": ("SAC + LayerNorm", "#c79512"),
 }
-ABLATIONS = ("no_resets", "no_offline_steps", "sac+resets+reset_offline_steps")
+ABLATIONS = ("no_resets", "no_offline_steps", "sac+resets+reset_offline_steps", "sac+layer_norm")
 
 
 def wide_csv(variant: str) -> Path:
