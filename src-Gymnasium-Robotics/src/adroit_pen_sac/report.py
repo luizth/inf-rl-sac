@@ -230,17 +230,37 @@ def generate_report(experiment_dir: str | Path, report_dir: str | Path) -> Path:
         "",
         "## Parâmetros",
         "",
-        "Ambas as variantes usam a rede 4×256, `gamma=0.997`, `tau=0.005`, "
+        "Todas as variantes usam rede 4×256, `gamma=0.997`, `tau=0.005`, "
         "learning rates `5e-4`, batch online 512, aquecimento 25 mil passos e "
-        "avaliação com 10 episódios. O SAC modificado também usa LayerNorm, "
-        "batch offline 512, reset a cada 100 mil atualizações e bursts de 6.400 "
-        "atualizações; currículo desativado por haver um único cenário.",
+        "avaliação com 10 episódios.",
         "",
-        "## Resultado final",
-        "",
-        "| Variante | Retorno final médio ± SD entre sementes | Sucesso médio ± SD | Tempo de treino somado |",
-        "|---|---:|---:|---:|",
     ]
+    for variant in variants:
+        if variant == "sac":
+            description = "SAC tradicional, sem LayerNorm nem componentes offline/reset."
+        elif variant == "modified":
+            description = (
+                "SAC modificado com LayerNorm, batch offline 512, reset a cada 100 mil "
+                "atualizações e bursts de 6.400 atualizações."
+            )
+        elif variant == "modified_no_layer_norm":
+            description = (
+                "Mesmos componentes e parâmetros do SAC modificado, mas sem LayerNorm "
+                "no ator e no crítico."
+            )
+        else:
+            raise ValueError(f"variante desconhecida no relatório: {variant}")
+        lines.append(f"- `{variant}`: {description}")
+    lines.extend(
+        [
+            "- Currículo desativado por haver um único cenário.",
+            "",
+            "## Resultado final",
+            "",
+            "| Variante | Retorno final médio ± SD entre sementes | Sucesso médio ± SD | Tempo de treino somado |",
+            "|---|---:|---:|---:|",
+        ]
+    )
     for row in summary_rows:
         lines.append(
             f"| {row['variant']} | {row['final_return_mean']:.2f} ± "
@@ -249,17 +269,19 @@ def generate_report(experiment_dir: str | Path, report_dir: str | Path) -> Path:
             f"{row['final_success_rate_sd_across_seeds']:.1%} | "
             f"{row['total_wall_time_s'] / 3600:.2f} h |"
         )
-    sac_summary = next(row for row in summary_rows if row["variant"] == "sac")
-    modified_summary = next(row for row in summary_rows if row["variant"] == "modified")
+    result_descriptions = []
+    for row in summary_rows:
+        result_descriptions.append(
+            f"`{row['variant']}`: retorno {row['final_return_mean']:.2f}, "
+            f"sucesso {row['final_success_rate_mean']:.1%}"
+        )
     lines.extend(
         [
             "",
-            f"Com estas {len(seeds)} sementes, `modified` terminou com retorno médio "
-            f"{modified_summary['final_return_mean']:.2f}, contra "
-            f"{sac_summary['final_return_mean']:.2f} do `sac`, e sucesso médio de "
-            f"{modified_summary['final_success_rate_mean']:.1%}, contra "
-            f"{sac_summary['final_success_rate_mean']:.1%}. A comparação é descritiva "
-            "e não permite inferência estatística robusta com apenas duas sementes.",
+            f"Resultados descritivos com {len(seeds)} sementes: "
+            + "; ".join(result_descriptions)
+            + f". A comparação não permite inferência estatística robusta com apenas "
+            f"{len(seeds)} sementes.",
             "",
             "A dispersão apresentada é o desvio-padrão amostral entre sementes. "
             "`final_return_std_within_eval` em `seed_summary.csv` registra separadamente "

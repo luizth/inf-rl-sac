@@ -189,12 +189,12 @@ def build_trainer(
     if Component.OFFLINE_DATA in components:
         if offline_buffer is None:
             raise ValueError(
-                "a variante modified exige --offline-dataset com transições compatíveis; "
+                "esta variante exige --offline-dataset com transições compatíveis; "
                 "não há dataset Minari oficial de Pen no catálogo consultado"
             )
         validate_offline_buffer(offline_buffer)
     elif offline_buffer is not None:
-        raise ValueError("offline_buffer só pode ser fornecido à variante modified")
+        raise ValueError("offline_buffer só pode ser fornecido a variantes com offline_data")
 
     env = make_scenario_env(seed=cfg.train.seed)
     eval_env = make_scenario_env(seed=cfg.train.seed + 10_000)
