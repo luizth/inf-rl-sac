@@ -22,6 +22,8 @@ Sementes 5–9 do sem resets (ii): 813, 1915, 465, 1991 e 599. Com as 10 semente
 
 Welch (p), com as 10 sementes do (ii): (ii) × SAC+full 0,59; (ii) × SAC 0,45; (v) × SAC+full 0,57; (v) × SAC 0,003; só resets × SAC+full 0,18; só resets × SAC 0,001.
 
+Comparação direta entre as ablações (Welch, sem ajuste): (ii) × (v), p = 0,491 (n=10 vs. n=5; médias 2202 vs. 1771).
+
 O SAC só com resets (`sac+resets+reset_offline_steps`, rodadas `humanoid-rs-s012` e `humanoid-rs-s34`) é o SAC com os hard resets e, depois de cada reset, o burst de 6400 passos de gradiente sem interação; não tem D_πo, LayerNorm nem currículo, então só difere do SAC a partir do 1º reset, e o burst usa só o buffer online. Ele isola os resets, que no (ii) vêm misturados com manter D_πo no batch. As duas comparações com o SAC foram fixadas antes de rodar:
 
 - escore final (270k–300k): 1602 ± 269 contra 2685 ± 341, diferença de −1083 [−1588; −578] (IC 95% de Welch), p = 0,001 (0,002 com Holm nas duas comparações);
