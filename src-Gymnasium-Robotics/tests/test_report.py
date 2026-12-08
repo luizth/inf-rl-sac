@@ -8,7 +8,7 @@ def test_report_aggregates_three_seed_learning_curves(tmp_path):
     experiment_dir = tmp_path / "runs"
     report_dir = tmp_path / "report"
     seeds = [0, 1, 2]
-    variants = ["sac", "modified"]
+    variants = ["sac", "modified", "modified_no_layer_norm"]
     manifest = {
         "name": "report-smoke",
         "env_id": "AdroitHandPen-v1",
@@ -65,6 +65,7 @@ def test_report_aggregates_three_seed_learning_curves(tmp_path):
     report = report_path.read_text(encoding="utf-8")
     assert "Comparação SAC" in report
     assert "Tempo de treino somado" in report
+    assert "Mesmos componentes e parâmetros do SAC modificado, mas sem LayerNorm" in report
     assert (report_dir / "learning_curves.png").is_file()
     with (report_dir / "learning_curves.csv").open(newline="") as file:
         curves = list(csv.DictReader(file))

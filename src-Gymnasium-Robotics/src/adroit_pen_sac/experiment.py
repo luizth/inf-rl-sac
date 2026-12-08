@@ -10,12 +10,11 @@ from typing import Any
 
 import torch
 
-from adroit_pen_sac.config import make_run_config
+from adroit_pen_sac.config import DEFAULT_VARIANTS, VARIANTS, Variant, make_run_config
 from adroit_pen_sac.env import ACTION_DIM, ENV_ID, MAX_EPISODE_STEPS, OBSERVATION_DIM
 from adroit_pen_sac.report import generate_report
 from adroit_pen_sac.trainer import build_trainer, load_offline_buffer
 
-VARIANTS = ("sac", "modified")
 DEFAULT_SEEDS = (0, 1, 2)
 DEFAULT_TOTAL_STEPS = 300_000
 DEFAULT_NAME = "adroit_pen_300k_3seeds"
@@ -94,6 +93,20 @@ def _check_run_config(run_dir: Path, expected: dict[str, Any]) -> bool:
     return done_path.exists()
 
 
+def _manifest_needs_update(path: Path, expected: dict[str, Any]) -> bool:
+    if not path.exists():
+        return True
+
+    existing = json.loads(path.read_text())
+    existing_variants = set(existing.get("variants", []))
+    requested_variants = set(expected["variants"])
+    existing_common = {key: value for key, value in existing.items() if key != "variants"}
+    expected_common = {key: value for key, value in expected.items() if key != "variants"}
+    if existing_common != expected_common or not existing_variants.issubset(requested_variants):
+        raise RuntimeError(f"experimento existente tem configuração diferente: {path.parent}")
+    return existing != expected
+
+
 def _run_one(
     variant: str,
     seed: int,
@@ -117,7 +130,7 @@ def _run_one(
     status = "retomando" if checkpoint.exists() else "iniciando"
     print(f"[run] {status} {variant}/seed_{seed}", flush=True)
     offline_buffer = None
-    if variant == "modified":
+    if variant in ("modified", "modified_no_layer_norm"):
         path = Path(dataset_path)
         if _sha256(path) != dataset_hash:
             raise RuntimeError(f"dataset offline mudou durante o experimento: {path}")
@@ -151,11 +164,18 @@ def run_comparison(
     out_dir: str | Path = "runs/adroit_pen_300k_3seeds",
     report_dir: str | Path = "reports/adroit_pen_300k_3seeds",
     workers: int = DEFAULT_WORKERS,
+    variants: tuple[Variant, ...] = DEFAULT_VARIANTS,
 ) -> Path:
     if total_steps <= 0:
         raise ValueError("total_steps precisa ser positivo")
     if len(seeds) < 2 or len(set(seeds)) != len(seeds):
         raise ValueError("a comparação exige pelo menos duas sementes distintas")
+    if (
+        not variants
+        or len(set(variants)) != len(variants)
+        or any(variant not in VARIANTS for variant in variants)
+    ):
+        raise ValueError(f"variantes inválidas; escolha entre {', '.join(VARIANTS)}")
     if not 1 <= workers <= 3:
         raise ValueError("workers precisa estar entre 1 e 3")
 
@@ -177,7 +197,7 @@ def run_comparison(
         "gymnasium_robotics_version": "1.4.2",
         "reward_type": "dense",
         "total_steps_per_run": total_steps,
-        "variants": list(VARIANTS),
+        "variants": list(variants),
         "seeds": list(seeds),
         "evaluation_every": template.train.eval_every,
         "evaluation_episodes": template.train.eval_episodes,
@@ -192,13 +212,11 @@ def run_comparison(
         "run_config_template": template.to_dict(),
     }
     manifest_path = root / "experiment.json"
-    if manifest_path.exists():
-        if json.loads(manifest_path.read_text()) != json.loads(json.dumps(manifest)):
-            raise RuntimeError(f"experimento existente tem configuração diferente: {root}")
-    else:
-        _atomic_json(manifest_path, manifest)
+    manifest_changed = _manifest_needs_update(
+        manifest_path, json.loads(json.dumps(manifest))
+    )
 
-    total_runs = len(VARIANTS) * len(seeds)
+    total_runs = len(variants) * len(seeds)
     completed: list[str] = []
     progress_path = root / "experiment_progress.json"
     print(
@@ -213,7 +231,7 @@ def run_comparison(
 
     pending: list[tuple[str, int, Path]] = []
     for seed in seeds:
-        for variant in VARIANTS:
+        for variant in variants:
             run_dir = root / variant / f"seed_{seed}"
             run_dir.mkdir(parents=True, exist_ok=True)
             cfg = make_run_config(variant, seed=seed, total_steps=total_steps)
@@ -225,6 +243,9 @@ def run_comparison(
                 completed.append(run_key)
             else:
                 pending.append((variant, seed, run_dir))
+
+    if manifest_changed:
+        _atomic_json(manifest_path, manifest)
 
     _atomic_json(
         progress_path,

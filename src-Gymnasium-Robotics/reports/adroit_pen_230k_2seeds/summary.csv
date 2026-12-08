@@ -1,3 +1,4 @@
 variant,n_seeds,env_steps_per_seed,final_return_mean,final_return_sd_across_seeds,final_success_rate_mean,final_success_rate_sd_across_seeds,total_wall_time_s
 sac,2,230000,-834.8769732387881,11.965218480273112,0.1,0.0,61920.5501668
 modified,2,230000,1253.77366248259,95.53708609563591,0.55,0.07071067811865474,108956.2780641
+modified_no_layer_norm,2,230000,39.564949896914065,21.26322864344497,0.0,0.0,91793.46731640003

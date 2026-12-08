@@ -5,7 +5,12 @@ import json
 import math
 from multiprocessing import freeze_support
 
-from adroit_pen_sac.config import DEFAULT_TOTAL_STEPS, make_run_config
+from adroit_pen_sac.config import (
+    DEFAULT_TOTAL_STEPS,
+    DEFAULT_VARIANTS,
+    VARIANTS,
+    make_run_config,
+)
 from adroit_pen_sac.env import make_pen_env
 from adroit_pen_sac.trainer import build_trainer, load_offline_buffer
 
@@ -43,14 +48,17 @@ def main() -> None:
     subparsers.add_parser("validate-env", help="valida reset, step e espaços do Adroit Pen")
 
     train_parser = subparsers.add_parser("train", help="treina uma variante SAC")
-    train_parser.add_argument("--variant", choices=("sac", "modified"), required=True)
+    train_parser.add_argument("--variant", choices=VARIANTS, required=True)
     train_parser.add_argument("--steps", type=int, default=DEFAULT_TOTAL_STEPS)
     train_parser.add_argument("--seed", type=int, default=0)
     train_parser.add_argument("--offline-dataset")
     train_parser.add_argument("--out", default="runs/adroit_pen")
 
     compare_parser = subparsers.add_parser(
-        "compare", help="executa SAC e SAC modificado em múltiplas sementes e gera o relatório"
+        "compare", help="executa variantes SAC em múltiplas sementes e gera o relatório"
+    )
+    compare_parser.add_argument(
+        "--variants", nargs="+", choices=VARIANTS, default=list(DEFAULT_VARIANTS)
     )
     compare_parser.add_argument("--steps", type=int, default=300_000)
     compare_parser.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
@@ -82,6 +90,7 @@ def main() -> None:
             out_dir=args.out,
             report_dir=args.report,
             workers=args.workers,
+            variants=tuple(args.variants),
         )
         print(f"Relatório gerado em: {report_path}")
         return

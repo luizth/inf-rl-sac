@@ -2,7 +2,7 @@
 
 - Experimento: `adroit_pen_230k_2seeds`
 - Ambiente/pacote: `AdroitHandPen-v1` / Gymnasium-Robotics `1.4.2`; recompensa densa.
-- Orçamento: 230,000 passos por execução, 2 sementes (0, 1) e 4 execuções.
+- Orçamento: 230,000 passos por execução, 2 sementes (0, 1) e 6 execuções.
 - Avaliação: a cada 5,000 passos, 10 episódios por avaliação.
 - Dataset offline: `D4RL/pen/cloned-v2` (500,000 transições; Minari 0.4.3).
 - Arquivo efetivamente usado: `datasets/adroit_pen_cloned.npz`.
@@ -11,7 +11,12 @@
 
 ## Parâmetros
 
-Ambas as variantes usam a rede 4×256, `gamma=0.997`, `tau=0.005`, learning rates `5e-4`, batch online 512, aquecimento 25 mil passos e avaliação com 10 episódios. O SAC modificado também usa LayerNorm, batch offline 512, reset a cada 100 mil atualizações e bursts de 6.400 atualizações; currículo desativado por haver um único cenário.
+Todas as variantes usam rede 4×256, `gamma=0.997`, `tau=0.005`, learning rates `5e-4`, batch online 512, aquecimento 25 mil passos e avaliação com 10 episódios.
+
+- `sac`: SAC tradicional, sem LayerNorm nem componentes offline/reset.
+- `modified`: SAC modificado com LayerNorm, batch offline 512, reset a cada 100 mil atualizações e bursts de 6.400 atualizações.
+- `modified_no_layer_norm`: Mesmos componentes e parâmetros do SAC modificado, mas sem LayerNorm no ator e no crítico.
+- Currículo desativado por haver um único cenário.
 
 ## Resultado final
 
@@ -19,8 +24,9 @@ Ambas as variantes usam a rede 4×256, `gamma=0.997`, `tau=0.005`, learning rate
 |---|---:|---:|---:|
 | sac | -834.88 ± 11.97 | 10.0% ± 0.0% | 17.20 h |
 | modified | 1253.77 ± 95.54 | 55.0% ± 7.1% | 30.27 h |
+| modified_no_layer_norm | 39.56 ± 21.26 | 0.0% ± 0.0% | 25.50 h |
 
-Com estas 2 sementes, `modified` terminou com retorno médio 1253.77, contra -834.88 do `sac`, e sucesso médio de 55.0%, contra 10.0%. A comparação é descritiva e não permite inferência estatística robusta com apenas duas sementes.
+Resultados descritivos com 2 sementes: `sac`: retorno -834.88, sucesso 10.0%; `modified`: retorno 1253.77, sucesso 55.0%; `modified_no_layer_norm`: retorno 39.56, sucesso 0.0%. A comparação não permite inferência estatística robusta com apenas 2 sementes.
 
 A dispersão apresentada é o desvio-padrão amostral entre sementes. `final_return_std_within_eval` em `seed_summary.csv` registra separadamente a dispersão dos 10 episódios de avaliação dentro de cada execução.
 

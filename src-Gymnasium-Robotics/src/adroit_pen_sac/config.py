@@ -4,7 +4,9 @@ from typing import Any, Literal
 
 from saclab.config import Component, MethodConfig, NetworkConfig, RunConfig, SACConfig, TrainConfig
 
-Variant = Literal["sac", "modified"]
+Variant = Literal["sac", "modified", "modified_no_layer_norm"]
+VARIANTS: tuple[Variant, ...] = ("sac", "modified", "modified_no_layer_norm")
+DEFAULT_VARIANTS: tuple[Variant, ...] = ("sac", "modified")
 DEFAULT_TOTAL_STEPS = 100_000
 HIDDEN_SIZES = (256, 256, 256, 256)
 LEARNING_RATE = 5e-4
@@ -20,20 +22,24 @@ def make_run_config(
     total_steps: int = DEFAULT_TOTAL_STEPS,
     overrides: dict[str, Any] | None = None,
 ) -> RunConfig:
-    if variant not in ("sac", "modified"):
+    if variant not in VARIANTS:
         raise ValueError(f"variante desconhecida: {variant}")
     if total_steps <= 0:
         raise ValueError("total_steps precisa ser positivo")
 
     modified_components = frozenset(
         {
-            Component.LAYER_NORM,
             Component.OFFLINE_DATA,
             Component.RESETS,
             Component.RESET_OFFLINE_STEPS,
         }
     )
-    components = modified_components if variant == "modified" else frozenset()
+    components_by_variant = {
+        "sac": frozenset(),
+        "modified": modified_components | {Component.LAYER_NORM},
+        "modified_no_layer_norm": modified_components,
+    }
+    components = components_by_variant[variant]
     network = NetworkConfig(
         hidden_sizes=HIDDEN_SIZES,
         layer_norm=Component.LAYER_NORM in components,

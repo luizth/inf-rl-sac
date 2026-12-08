@@ -46,9 +46,13 @@ def _offline_buffer() -> ReplayBuffer:
     return buffer
 
 
-@pytest.mark.parametrize("variant", ["sac", "modified"])
+@pytest.mark.parametrize("variant", ["sac", "modified", "modified_no_layer_norm"])
 def test_short_training_smoke(variant: str):
-    kwargs = {"offline_buffer": _offline_buffer()} if variant == "modified" else {}
+    kwargs = (
+        {"offline_buffer": _offline_buffer()}
+        if variant in ("modified", "modified_no_layer_norm")
+        else {}
+    )
     summary = build_trainer(_tiny_config(variant), **kwargs).train()
     assert summary.env_steps == 2
     assert summary.gradient_steps == 2
@@ -58,6 +62,7 @@ def test_short_training_smoke(variant: str):
 def test_table3_parameters_and_method_components():
     sac_cfg = make_run_config("sac")
     modified_cfg = make_run_config("modified")
+    ablated_cfg = make_run_config("modified_no_layer_norm")
     assert sac_cfg.sac.gamma == modified_cfg.sac.gamma == 0.997
     assert sac_cfg.sac.tau == modified_cfg.sac.tau == 0.005
     assert sac_cfg.sac.actor_lr == modified_cfg.sac.actor_lr == 5e-4
@@ -73,6 +78,14 @@ def test_table3_parameters_and_method_components():
     assert not sac_cfg.sac.actor_net.layer_norm
     assert modified_cfg.sac.actor_net.layer_norm
     assert modified_cfg.sac.critic_net.layer_norm
+    assert not ablated_cfg.sac.actor_net.layer_norm
+    assert not ablated_cfg.sac.critic_net.layer_norm
+    assert ablated_cfg.method.components == modified_cfg.method.components - {
+        Component.LAYER_NORM
+    }
+    assert ablated_cfg.method.offline_batch_size == modified_cfg.method.offline_batch_size
+    assert ablated_cfg.method.reset_interval == modified_cfg.method.reset_interval
+    assert ablated_cfg.method.offline_steps == modified_cfg.method.offline_steps
     assert modified_cfg.method.components == {
         Component.LAYER_NORM,
         Component.OFFLINE_DATA,

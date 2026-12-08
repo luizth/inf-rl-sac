@@ -36,8 +36,9 @@ unidades, `gamma=0.997`, `tau=0.005`, learning rates `5e-4`, temperatura automá
 em `1.0`, batch online de 512, aquecimento de 25 mil passos e avaliação a cada 5 mil.
 
 `sac` usa o SAC tradicional. `modified` adiciona LayerNorm, dataset offline, resets a cada
-100 mil atualizações e bursts de 6.400 atualizações. O currículo não é ativado porque este
-harness tem um único ambiente, sem fases de cenário.
+100 mil atualizações e bursts de 6.400 atualizações. `modified_no_layer_norm` mantém os mesmos
+componentes e parâmetros de `modified`, exceto por desativar LayerNorm no ator e no crítico.
+O currículo não é ativado porque este harness tem um único ambiente, sem fases de cenário.
 
 O catálogo oficial Minari consultado não lista demonstrações para Adroit Pen. Para evitar
 substituir silenciosamente os dados por ações aleatórias, `modified` exige um arquivo `.npz`
@@ -80,9 +81,30 @@ uv run adroit-pen compare --steps 230000 --seeds 0 1 `
   --workers 2
 ```
 
-São executadas quatro combinações (SAC e modified para cada semente). O treinador grava
+Por padrão são executadas quatro combinações (SAC e modified para cada semente). O treinador grava
 `progress.json` por execução e `experiment_progress.json` no diretório principal, imprime
 progresso a cada avaliação (5 mil passos) e mantém checkpoints retomáveis a cada 25 mil
 interações. O relatório agregado e as curvas são gerados somente depois de todas as
 execuções completarem; uma nova chamada com os mesmos argumentos retoma checkpoints e pula
 execuções já concluídas com a mesma configuração.
+
+### Ablação de LayerNorm na comparação de 230 mil passos
+
+Para acrescentar `modified_no_layer_norm` à comparação já concluída com sementes 0 e 1,
+sem repetir as quatro execuções existentes, rode da raiz deste subprojeto:
+
+```powershell
+uv run adroit-pen compare --variants sac modified modified_no_layer_norm `
+  --steps 230000 --seeds 0 1 `
+  --offline-dataset datasets\adroit_pen_cloned.npz `
+  --dataset-metadata datasets\minari\D4RL\pen\cloned-v2\data\metadata.json `
+  --name adroit_pen_230k_2seeds `
+  --out runs\adroit_pen_230k_2seeds `
+  --report reports\adroit_pen_230k_2seeds `
+  --workers 2
+```
+
+O harness verifica que o experimento existente tem os mesmos parâmetros e sementes, amplia
+seu manifesto para incluir a ablação, pula as execuções `sac` e `modified` já concluídas e
+executa somente as duas sementes de `modified_no_layer_norm`. Ao final, atualiza o relatório
+e as curvas com as três variantes.
